@@ -30,11 +30,11 @@ npm run smoke
 npm run test:drive
 ```
 
-## 커뮤니티 및 정책
+## 피드백 및 문의 (Discord)
 
-- 버그 제보·아이디어·빠른 피드백: [Discord 참여하기](https://discord.gg/WveRBwKKDt) 또는 GitHub Issues
-- 기여 및 외부 코드 PR 정책: [CONTRIBUTING.md](CONTRIBUTING.md) *(피드백은 환영하며, 코드 소유권·유지보수 일관성을 위해 외부 PR은 직접 머지하지 않습니다)*
-- 보안 점검 범위와 취약점 신고: [SECURITY.md](SECURITY.md)
+- 버그 제보, 개선 아이디어, 사용 문의는 모두 **[Discord](https://discord.gg/WveRBwKKDt)** 로 알려주세요.
+- 기여 정책 안내: [CONTRIBUTING.md](CONTRIBUTING.md) *(피드백은 Discord로 언제든 환영하며, 코드 소유권·유지보수 일관성을 위해 외부 PR은 직접 머지하지 않습니다)*
+- 보안 점검 범위: [SECURITY.md](SECURITY.md)
 - 개발자 GitHub: [m2m0ryc1oud131](https://github.com/m2m0ryc1oud131)
 
 ## 라이선스
