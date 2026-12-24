@@ -48,7 +48,7 @@ export async function confirmDeletion({title,description,items=[]}){
       phrase.addEventListener('paste',event=>event.preventDefault());phrase.addEventListener('drop',event=>event.preventDefault());
       field.textContent='직접 입력: 삭제합니다';field.append(phrase);dialog.insertBefore(field,actions);
       next.textContent='영구 삭제';next.className='danger';next.dataset.deleteFinal='';delete next.dataset.deleteNext;
-      const validate=()=>{next.disabled=!(target.checked&&permanent.checked&&phrase.value==='삭제합니다');};
+      const validate=()=>{next.disabled = !(target.checked&&permanent.checked&&phrase.value==='삭제합니다');};
       for(const input of [target,permanent,phrase])input.addEventListener('input',validate);
       next.onclick=()=>{if(next.disabled)return;result={phrase:phrase.value,agreeTarget:target.checked,agreePermanent:permanent.checked};dialog.close();};validate();phrase.focus();
     };

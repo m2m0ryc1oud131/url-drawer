@@ -49,8 +49,8 @@ export function fullDiskBackup(refreshInit, retry = false) {
   return pendingBackup;
 }
 
-export async function mountBackupTools(root,{beginOpen,refreshInit,onBrowserCleared,onImported=async()=>{},settings={},backupFailed=false}){
-  let raw=null,fileVersion=0,config=await diskConfig(),busy=false;
+export async function mountBackupTools(root,{beginOpen,refreshInit,onBrowserCleared,onImported=async()=>{},settings={},backupFailed:initialBackupFailed=false}){
+  let raw=null,fileVersion=0,config=await diskConfig(),busy=false,hasBackupFailed=initialBackupFailed;
   if(!root.isConnected)return;
   root.innerHTML=`<h2>JSON 백업 불러오기 · 탭 복원</h2><p class="small muted">파일을 먼저 검사합니다. 선택만으로 기존 자료가 바뀌거나 탭이 열리지 않습니다. 비밀번호 필드는 백업에 넣지 않습니다.</p><label>JSON 파일 불러오기<input id="backup-file" type="file" accept="application/json,.json"></label><div id="backup-preview" aria-live="polite"></div><div id="backup-import-options" hidden><label>가져오기<select id="backup-mode"><option value="merge">병합 · 기존 항목 유지</option><option value="update">같은 항목만 더 최근 내용으로 갱신</option></select></label><label>같은 URL<select id="backup-duplicates"><option value="skip">건너뛰기</option><option value="keep">둘 다 보관</option><option value="newer">더 최근 내용으로 갱신</option></select></label><p class="small muted">갱신은 파일 쪽이 더 최근일 때만 적용합니다. 이 컴퓨터에서 더 최근에 고친 항목은 덮어쓰지 않습니다. 파일에 없는 기존 자료는 지우지 않습니다.</p></div><div id="backup-restore-options" hidden><label>복원 대상<select id="backup-scope"></select></label><label class="check"><input id="backup-dedupe" type="checkbox">백업 안의 중복 URL 합치기</label><label class="check"><input id="backup-skip-open" type="checkbox" checked>이미 열린 URL 건너뛰기</label><p class="small muted">휴지통은 복원 대상에서 제외합니다. 한 개씩 열며 첫 20개 후에는 계속 열기를 선택하세요.</p></div><div class="toolbar"><button id="backup-merge" disabled>검토한 대로 가져오기</button><button id="backup-restore" class="primary" disabled>백업의 탭 복원</button></div><hr><h2>디스크 폴더에도 백업</h2><p class="small muted">선택한 폴더에만 저장합니다. 권한이 없으면 다시 묻지 않고 실패로 알립니다. 이전 백업 파일은 자동으로 지우지 않습니다. JSON은 암호화되지 않으므로 메모에 적은 민감한 문장은 직접 확인하세요.</p><label>자동 백업<select id="backup-interval"><option value="off">끄기</option><option value="daily">하루마다</option><option value="weekly">일주일마다</option></select></label><p id="disk-status" class="small"></p><div class="toolbar"><button id="disk-connect">백업 폴더 선택</button><button id="disk-allow">폴더 접근 허용</button><button id="disk-save">연결 폴더에 전체 백업</button><button id="disk-incremental">마지막 전체 백업 이후 변경분</button><button data-action="export">전체 JSON 다운로드</button><button data-action="export-txt">보관함 URL을 TXT로</button></div><hr><h2>데이터 비우기</h2><p class="small muted">두 저장 위치는 따로 삭제합니다. 대상 확인 → 동의 2개 → “삭제합니다” 직접 입력을 모두 마쳐야 삭제합니다.</p><div class="clear-panels"><div><h3>브라우저 안의 데이터</h3><p>링크·폴더·탭 묶음·복구본·휴지통을 비웁니다. 디스크 파일과 브라우저 북마크·방문 기록은 유지됩니다.</p><button id="clear-browser" class="danger">브라우저 데이터 비우기</button></div><div><h3>연결 폴더의 백업 파일</h3><p>이 폴더의 URL 서랍 백업 JSON만 검사해 삭제합니다. 다른 파일·하위 폴더·페이지 아카이브는 제외합니다.</p><button id="clear-local" class="danger">로컬 백업 파일 비우기</button></div></div><hr><h2>개인정보 · 지원</h2><p class="small muted">URL·메모는 브라우저와 직접 저장한 파일에 보관합니다. 자동 복구 저장은 직접 켤 때만 동작합니다. 지원용 정보에는 URL과 메모가 포함되지 않습니다.</p><div class="toolbar"><a href="privacy.html" target="_blank" rel="noopener">개인정보·보관 범위 안내</a><button data-action="support-export">지원용 정보 저장</button></div>`;
   mountMigrationTools(root,{refreshInit,onImported,saveToDisk:async()=>{
@@ -62,10 +62,10 @@ export async function mountBackupTools(root,{beginOpen,refreshInit,onBrowserClea
   duplicates.value=['keep','newer'].includes(settings.duplicatePolicy)?settings.duplicatePolicy:'skip';
   const allow = $('#disk-allow',root);
   function paintBackup(failed) {
-    backupFailed = failed;
+    hasBackupFailed = failed;
     allow.textContent = failed ? '폴더 접근 허용 후 백업 재시도' : '폴더 접근 허용';
   }
-  paintBackup(backupFailed);
+  paintBackup(hasBackupFailed);
   interval.addEventListener('backup-status', async event=>{
     paintBackup(event.detail.failed);
     if (!busy) interval.value=event.detail.interval || 'off';
@@ -73,7 +73,7 @@ export async function mountBackupTools(root,{beginOpen,refreshInit,onBrowserClea
   });
   const task=fn=>async event=>{event.stopPropagation();if(busy)return;busy=true;const button=event.currentTarget;button.disabled=true;try{await fn();}catch(error){if(error.name!=='AbortError')toast(error.message,true);}finally{busy=false;if(button.isConnected)button.disabled=false;}};
   $('#disk-connect',root).onclick=task(async()=>{config=await chooseDiskFolder();status();toast(`백업 폴더를 연결했습니다: ${config.name}. 백업 저장을 눌러 파일을 만드세요.`);});
-  allow.onclick=task(async()=>{if(backupFailed)return fullDiskBackup(refreshInit,true);await diskPermission(config,true);toast('폴더 접근을 허용했습니다.');});
+  allow.onclick=task(async()=>{if(hasBackupFailed)return fullDiskBackup(refreshInit,true);await diskPermission(config,true);toast('폴더 접근을 허용했습니다.');});
   $('#disk-save',root).onclick=task(()=>fullDiskBackup(refreshInit));
   $('#disk-incremental',root).onclick=task(async()=>{const saved=await saveDiskBackup(config,await rpc('export',{incremental:true}));config=await diskConfig();status();toast(`변경분 저장·검증 완료: ${saved.name}${saved.warning?` · ${saved.warning}`:''}`);});
   let source='';

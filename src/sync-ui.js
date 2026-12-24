@@ -8,7 +8,7 @@ export function findRepeats(links,{cross,tracking,slash}){
       const params=url.search.slice(1).split('&').filter(pair=>! /^(?:utm_[^=]*|fbclid|gclid|msclkid)(?:=|$)/i.test(pair));
       url.search=params.join('&');
     }
-    if(slash)url.pathname=url.pathname.replace(/\/+$/,'');
+    if(slash){let end=url.pathname.length;while(end>0&&url.pathname[end-1]==='/')end--;url.pathname=url.pathname.slice(0,end);}
     const key=JSON.stringify([cross?'':item.folderId||'',url.href]);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(item);

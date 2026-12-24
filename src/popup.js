@@ -90,9 +90,9 @@ $('#quick-form').addEventListener('change', rememberEdit);
 $('#quick-form').addEventListener('submit', async event => {
   event.preventDefault();if(!initialized||savingQuick)return;savingQuick=true;const version=draftVersion; const button = $('#save'); button.disabled = true;
   try {
-    const data = draft(); let result = await rpc('save', { record: { type: 'link', ...data, folderId: data.folder, source: '현재 탭' } });
+    const data = draft(); const result = await rpc('save', { record: { type: 'link', ...data, folderId: data.folder, source: '현재 탭' } });
     if (result.duplicate) {
-      if (await confirmDuplicate(result.duplicate.title)) result = await rpc('save', { record: { type: 'link', ...data, folderId: data.folder, source: '현재 탭' }, forceDuplicate: true });
+      if (await confirmDuplicate(result.duplicate.title)) await rpc('save', { record: { type: 'link', ...data, folderId: data.folder, source: '현재 탭' }, forceDuplicate: true });
       else { toast('기존 링크는 변경하지 않았습니다. 전체 관리에서 편집할 수 있어요.'); return; }
     }
     // Queue the removal with writes, and retain any edits made while saving.
@@ -115,7 +115,7 @@ async function initialize() {
   } else {
     $('#save-window-group').disabled = $('#checkpoint').disabled = false;
   }
-  const [{ tab, baseWindowId }, config, stored] = await Promise.all([
+  const [{ tab }, config, stored] = await Promise.all([
     source.then(result => {
       mountTabOverview(result.baseWindowId);
       // Toolbar actions need the source window, not the folder tree or draft.

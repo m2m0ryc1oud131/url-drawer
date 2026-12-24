@@ -1,6 +1,6 @@
 const URL_IN_TEXT = /https?:\/\/[^\s<>"']+/gi;
 // A path can contain whitespace. Discard the rest of the line rather than leak a suffix.
-const WINDOWS_PATH = /(?:[A-Za-z]:[\\/]|\\\\|file:\/\/)[^\r\n]*/gi;
+const WINDOWS_PATH = /(?:[a-z]:[\\/]|\\\\|file:\/\/)[^\r\n]*/gi;
 
 export function backgroundErrorCode(error) {
   return error?.name === 'QuotaExceededError' ? 'QUOTA' : 'SAVE_FAILED';

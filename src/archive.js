@@ -26,7 +26,12 @@ export function archiveMemoBody(markdown) {
   const legacy = /^# [^\n]*\n\n- 주소: https?:\/\/[^\n]+\n\n/u.exec(normalized);
   return legacy ? normalized.slice(legacy[0].length).replace(/\n$/, '') : normalized;
 }
-export function archiveName(title) { return `${String(title || 'page').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/[. ]+$/, '').slice(0, 70) || 'page'}-${new Date().toLocaleDateString('sv-SE')}.zip`; }
+function trimTrailing(text, chars) {
+  let end = text.length;
+  while (end > 0 && chars.includes(text[end - 1])) end--;
+  return text.slice(0, end);
+}
+export function archiveName(title) { return `${trimTrailing(String(title || 'page').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_'), '. ').slice(0, 70) || 'page'}-${new Date().toLocaleDateString('sv-SE')}.zip`; }
 export function linkedMediaKind(url) {
   let pathname; try { const parsed = new URL(url); if (!['http:', 'https:'].includes(parsed.protocol)) return null; pathname = parsed.pathname; } catch { return null; }
   if (/\.(mp3|m4a|aac|wav|ogg|oga|flac|opus)$/i.test(pathname)) return 'audio';
