@@ -464,3 +464,33 @@ body.manager-app {
 .repeat-line:has(:checked){background:var(--wash)}
 .repeat-line strong,.repeat-line small{display:block}
 .repeat-line small{color:var(--muted)}
+
+.settings-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.settings-col {display:flex;flex-direction:column;gap:22px;min-width:0}
+.settings-col .panel {margin:0}
+.settings-col .panel + .panel {margin:0}
+.clear-panels {grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.editor {max-height:calc(100vh - 40px);overflow-y:auto}
+.about-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;align-items:start}
+.about-hero {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.about-hero h2 {margin:0}
+.about-badges {display:flex;gap:8px;flex-wrap:wrap}
+.support-card {margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--wash)}
+.support-card h3 {margin:0 0 6px}
+.support-card p {font-size:13px;color:var(--muted);margin:0 0 14px}
+.support-cta {display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;background:var(--accent);color:#fff!important;text-decoration:none;font-weight:600;font-size:13px;transition:background .15s ease}
+.support-cta:hover {background:var(--accent-hover)}
+.about-links {display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.about-links a {display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);text-decoration:none;font-size:12px;font-weight:550;color:var(--ink)}
+.about-links a:hover {background:var(--wash);border-color:var(--accent);color:var(--accent)}
+.shortcut-list {display:grid;gap:8px;margin-top:12px}
+.shortcut-row {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:var(--subtle,var(--wash));font-size:12px}
+.shortcut-row span {color:var(--ink)}
+.shortcut-kbd {display:inline-flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.shortcut-kbd kbd {font-family:Consolas,monospace;font-size:11px;padding:2px 7px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.row-quick-actions {display:inline-flex;align-items:center;gap:2px;flex-shrink:0}
+.row-quick-actions button {min-height:28px;min-width:28px;padding:2px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-size:13px;line-height:1}
+.row-quick-actions button:hover,.row-quick-actions button:focus-visible {background:var(--wash);border-color:var(--line);color:var(--accent)}
+@media (max-width:1100px) {
+  .settings-layout,.about-layout {grid-template-columns:1fr}
+}

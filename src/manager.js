@@ -51,6 +51,7 @@ const pages = {
   sessions: ['', '최근 닫은 탭', '닫은 주소를 TXT 파일에 모으거나 브라우저의 최근 기록에서 탭을 다시 열 수 있습니다.'],
   trash: ['', '링크·묶음 휴지통', '삭제한 링크와 탭 묶음을 복원합니다. 삭제한 페이지 파일은 보관함의 페이지 휴지통에서 찾을 수 있습니다.'],
   settings: ['PREFERENCES', '설정 · 백업', '복구 방식과 저장 공간을 관리하세요.'],
+  about: ['ABOUT', '프로그램 정보', '버전, 업데이트 내역, 단축키 안내와 후원 정보를 확인합니다.'],
   opening: ['TAB OPENING', '탭 열기 설정', '탭을 열 위치와 여는 속도를 정하세요.'],
   bookmarks: ['BRING YOUR LINKS', '브라우저 북마크 가져오기', '다른 브라우저의 즐겨찾기를 URL 서랍에 모아보세요.']
 };
@@ -245,6 +246,7 @@ async function renderView({ tabId, analyze, autoStore } = {}) {
     else if (state.view === 'recovery') await renderRecovery();
     else if (state.view === 'sessions') await renderSessions();
     else if (state.view === 'settings') await renderSettings();
+    else if (state.view === 'about') renderAbout();
     else if (state.view === 'opening') renderOpeningSettings();
     else if (state.view === 'bookmarks') await renderBookmarks();
     else if (state.view === 'offline') await renderArchive(state.baseWindowId, tabId, analyze, autoStore);
@@ -539,7 +541,7 @@ function decorateCatalog() {
   }
   if (['inbox','favorites','archive'].includes(state.view)) {
     const bar = document.createElement('div'); bar.className = 'catalog-selection-toolbar';
-    bar.innerHTML = '<button data-action="catalog-select-all">이 페이지 선택</button><button data-action="catalog-select-none">선택 해제</button><span id="catalog-selection-count" class="small muted">0개 선택</span><button data-action="catalog-favorites" data-catalog-bulk disabled>★ 즐겨찾기로</button><button data-action="catalog-regular" data-catalog-bulk disabled>일반 링크로</button><button data-action="catalog-trash" data-catalog-bulk disabled>선택 항목 휴지통</button>';
+    bar.innerHTML = '<button data-action="catalog-select-all">이 페이지 선택</button><button data-action="catalog-select-none">선택 해제</button><span id="catalog-selection-count" class="small muted">0개 선택</span><button data-action="catalog-open" data-catalog-bulk disabled>선택 열기 ↗</button><button data-action="catalog-copy" data-catalog-bulk disabled>URL 복사</button><button data-action="catalog-favorites" data-catalog-bulk disabled>★ 즐겨찾기로</button><button data-action="catalog-regular" data-catalog-bulk disabled>일반 링크로</button><button data-action="catalog-trash" data-catalog-bulk disabled>선택 항목 휴지통</button>';
     section.querySelector('.result-count').after(bar);
   }
   for (const r of pageCatalogRows()) {
@@ -556,6 +558,9 @@ function decorateCatalog() {
       row.querySelector('.record-meta').append(added);
     }
     const star = document.createElement('button'); star.type = 'button'; star.className = `favorite-star ${r.favorite ? 'is-favorite' : ''}`; star.dataset.action = 'row-favorite'; star.dataset.id = r.id; star.textContent = r.favorite ? '★' : '☆'; star.setAttribute('aria-pressed',String(r.favorite)); star.setAttribute('aria-label',`${r.title} ${r.favorite ? '일반 링크로 이동' : '즐겨찾기 추가'}`); star.title = r.favorite ? '즐겨찾기 해제 · 일반 링크로 이동' : '즐겨찾기 추가'; row.insertBefore(star,row.querySelector('.record-meta'));
+    const quick = document.createElement('div'); quick.className = 'row-quick-actions';
+    quick.innerHTML = `<button type="button" data-action="row-open" data-id="${esc(r.id)}" title="새 탭에서 열기 (더블 클릭)" aria-label="${esc(r.title)} 새 탭에서 열기">↗</button><button type="button" data-action="row-menu" data-id="${esc(r.id)}" title="작업 메뉴 열기 (우클릭)" aria-label="${esc(r.title)} 작업 메뉴">⋯</button>`;
+    row.append(quick);
   }
   updateCatalogSelection();
 }
@@ -591,7 +596,63 @@ async function setCatalogFavorites(ids, value) {
   state.catalogSelection.clear(); await renderCatalog(); await refreshInit();
   toast(`${result.changed}개 링크를 ${value ? '즐겨찾기로' : '일반 링크로'} 옮겼습니다.`);
 }
+function openRecordMenu(record, x, y, source) {
+  const bookmark = isBrowserBookmark(record);
+  if (!bookmark && !state.catalogSelection.has(record.id)) { state.catalogSelection.clear(); state.catalogSelection.add(record.id); updateCatalogSelection(); }
+  const links = bookmark ? [record] : selectedCatalogLinks(), ids = links.map(r => r.id);
+  mouseMenu.open([
+    { label: links.length > 1 ? `↗ 선택 링크 ${links.length}개 열기` : '↗ 새 탭에서 열기 (더블 클릭)', run: () => beginOpen(links) },
+    { label: links.length > 1 ? `선택 URL ${links.length}개 복사 (Ctrl+C)` : 'URL 복사 (Ctrl+C)', run: () => copyToClipboard(copyText(links), `${links.length}개 URL 복사 완료`) },
+    { label: '✎ 이름 · 메모 편집 (F2)', run: () => focusRecordRename(record.id) },
+    ...(!bookmark ? [
+      { label:`★ ${links.length}개 즐겨찾기로 이동`,run:() => setCatalogFavorites(ids,true) },
+      { label:`▱ ${links.length}개 일반 링크로 이동`,run:() => setCatalogFavorites(ids,false) }
+    ] : []),
+    links.length > 1 && !bookmark
+      ? { label: `선택 ${links.length}개 휴지통으로 이동 (Delete)`, danger: true, run: () => action('catalog-trash') }
+      : { label: '이 링크를 휴지통으로 이동 (Delete)', danger: true, run: () => trashSavedRecord(record.id) }
+  ], x, y, source);
+}
+function openFolderContextMenu(folderId, x, y, source) {
+  const folder = state.init.folders.find(item => item.id === folderId);
+  if (!folder) return;
+  const picked = selectedFolders.has(folderId);
+  mouseMenu.open([
+    { label: '↗ 폴더 안 링크 모두 열기', run: async () => beginOpen(await rpc('folderTabs', { id: folderId }), { restore: true, skipExisting: true }) },
+    { label: '✎ 폴더 이름 변경 (F2)', run: () => renameSidebarFolder(folderId) },
+    { label: '+ 하위 폴더 만들기', run: () => createChildFolder(folderId) },
+    { label: picked ? '☐ 합치기 선택에서 빼기' : '☑ 합치기 선택에 추가 (마우스 다중 선택)', run: () => { picked ? selectedFolders.delete(folderId) : selectedFolders.add(folderId); folderSelectionAnchor = folderId; drawFolderSelection(); } },
+    { label: '폴더 삭제', danger: true, run: () => action('folder-remove', { dataset: { id: folderId } }) }
+  ], x, y, source);
+}
+async function focusRecordRename(id) {
+  await selectRecord(id);
+  const titleInput = $('#editor input[name="title"]');
+  if (titleInput) { titleInput.focus(); titleInput.select(); }
+}
+async function renameSidebarFolder(folderId) {
+  const folder = state.init.folders.find(item => item.id === folderId);
+  if (!folder) return;
+  const saved = await editTitleDialog({
+    heading: '폴더 이름 변경', label: '폴더 이름', title: folder.title,
+    commit: ({ title }) => rpc('folder', { id: folder.id, updatedAt: folder.updatedAt, title })
+  });
+  if (saved) { await refreshInit(); if (isCatalog()) await renderCatalog(); toast('폴더 이름을 변경했습니다.'); }
+}
+async function createChildFolder(parentId) {
+  const saved = await editTitleDialog({
+    heading: '하위 폴더 만들기', label: '새 하위 폴더 이름', title: '',
+    commit: ({ title }) => rpc('folder', { parentId, title })
+  });
+  if (saved) { folderExpanded.add(parentId); await refreshInit(); toast('하위 폴더를 만들었습니다.'); }
+}
 function recordContextMenu(event) {
+  const folderBtn = event.target.closest('#folders [data-action=folder-view]');
+  if (folderBtn) {
+    event.preventDefault();
+    const rect = folderBtn.getBoundingClientRect();
+    return openFolderContextMenu(folderBtn.dataset.id, event.clientX || rect.left + 30, event.clientY || rect.bottom, folderBtn);
+  }
   const tab=event.target.closest('[data-group-row]');
   if(tab&&!event.target.closest('textarea,input,select')){event.preventDefault();return openGroupTabMenu(Number(tab.dataset.groupRow),event.clientX,event.clientY);}
   if(event.target.closest('a[data-url-link]'))return;
@@ -602,18 +663,8 @@ function recordContextMenu(event) {
   }
   const record = catalogLinks().find(r => r.id === row.dataset.record); if (!record) return;
   event.preventDefault();
-  const bookmark = isBrowserBookmark(record);
-  if (!bookmark && !state.catalogSelection.has(record.id)) { state.catalogSelection.clear(); state.catalogSelection.add(record.id); updateCatalogSelection(); }
-  const links = bookmark ? [record] : selectedCatalogLinks(), ids = links.map(r => r.id), rect = row.getBoundingClientRect();
-  mouseMenu.open([
-    ...(!bookmark ? [
-      { label:`★ ${links.length}개 즐겨찾기로 이동`,run:() => setCatalogFavorites(ids,true) },
-      { label:`▱ ${links.length}개 일반 링크로 이동`,run:() => setCatalogFavorites(ids,false) }
-    ] : []),
-    { label:'선택 URL 복사',run:() => copyToClipboard(copyText(links),`${links.length}개 URL 복사 완료`) },
-    { label:'선택 링크 열기',run:() => beginOpen(links) },
-    { label:'이 링크를 휴지통으로 이동', danger:true, run:() => trashSavedRecord(record.id) }
-  ],event.clientX || rect.left+30,event.clientY || rect.top+30);
+  const rect = row.getBoundingClientRect();
+  openRecordMenu(record, event.clientX || rect.left+30, event.clientY || rect.top+30, row);
 }
 function renderEditor() {
   const target = $('#editor'); if (!target) return;
@@ -1021,7 +1072,7 @@ function renderOpeningSettings() {
 async function renderSettings() {
   const config = state.init.settings;
   const settingRow = (key, title, detail) => `<div class="setting-row"><div><strong>${title}</strong><p id="setting-${key}-help">${detail}</p></div><input type="checkbox" role="switch" data-setting="${key}" aria-label="${title}" aria-describedby="setting-${key}-help" ${config[key] ? 'checked' : ''}></div>`;
-  content.innerHTML = `<div class="settings-layout"><section class="panel"><h2>서랍 열기와 시작</h2>
+  content.innerHTML = `<div class="settings-layout"><div class="settings-col settings-col-left"><section class="panel"><h2>서랍 열기와 시작</h2>
     ${settingRow('multipleDrawerTabs','서랍 여러 개 열기','켜면 확장 팝업에서 열 때마다 새 탭을 만듭니다. 끄면 이미 열린 서랍을 다시 사용합니다.')}
     ${settingRow('autoStart','자동 시작','브라우저를 시작하거나 확장을 새로고침할 때 아래 두 복구 설정을 적용합니다.')}
     ${settingRow('startupPrompt','시작 시 복구 화면 열기','자동 시작을 켠 상태에서 이전 저장본이 있으면 복구 화면을 한 번 엽니다.')}
@@ -1029,14 +1080,16 @@ async function renderSettings() {
     <div class="setting-row"><div><strong>크리스마스 시즌 테마 자동 적용</strong><p id="setting-season-help">12월 24~25일에 크리스마스 컬러와 은은한 눈 효과를 적용하고, 12월 26일에 원래 테마로 자동 복구합니다.</p></div><input type="checkbox" role="switch" id="setting-season-theme" aria-label="크리스마스 시즌 테마 자동 적용" aria-describedby="setting-season-help" checked></div>
     <hr><h3>탭 저장과 공간</h3>
     ${settingRow('automatic','자동 복구본 저장','탭이 바뀔 때 저장본을 갱신합니다. 최대 3세대, 전체 복구 데이터 3MB 이내입니다.')}
-    <p class="small muted">${sizeText(state.init.used)} / ${sizeText(state.init.limit)} 사용 중. 이름 붙인 링크·탭 묶음은 자동 삭제하지 않습니다.</p><p class="small muted">삭제는 휴지통으로 이동합니다. 공간 확보가 필요하면 휴지통에서 영구 삭제하세요.</p><button data-action="go-trash">휴지통 열기</button></section><section class="panel"><h2>백업과 가져오기</h2><p class="small muted">링크·메모·폴더·탭 묶음·휴지통을 JSON으로 보관합니다. 확장을 제거하기 전에 백업하세요.</p><div class="toolbar"><button data-action="export" class="primary">전체 JSON 백업</button><button data-action="export-txt">보관함 URL을 TXT로</button></div><hr><h3>JSON 백업 가져오기</h3><p class="small muted">URL 서랍 v1 형식 · 최대 ${sizeText(LIMITS.backup)}. 기존 데이터에 병합하며 같은 URL은 기본적으로 건너뜁니다.</p><label>백업 파일 선택<input type="file" id="import-file" accept="application/json,.json"></label><div id="import-preview" class="small" aria-live="polite"></div><button data-action="import-apply" id="import-apply" disabled style="margin-top:15px">검토한 항목 병합</button><hr><h3>데이터 범위</h3><p class="small muted">브라우저 내부 IndexedDB에 저장합니다. 방문 기록을 삭제해도 유지되지만 확장을 제거하거나 프로필 데이터를 초기화하면 사라집니다. 쿠키는 수집하지 않습니다. 페이지 파일 보관을 직접 실행할 때만 해당 페이지와 허용한 리소스를 읽어 디스크에 저장합니다.</p></section></div>`;
+    <p class="small muted">${sizeText(state.init.used)} / ${sizeText(state.init.limit)} 사용 중. 이름 붙인 링크·탭 묶음은 자동 삭제하지 않습니다.</p><p class="small muted">삭제는 휴지통으로 이동합니다. 공간 확보가 필요하면 휴지통에서 영구 삭제하세요.</p><div class="toolbar"><button data-action="go-trash">휴지통 열기</button><button type="button" data-action="go-about">프로그램 정보 · 후원</button></div></section></div><div class="settings-col settings-col-right"><section class="panel"><h2>백업과 가져오기</h2><p class="small muted">링크·메모·폴더·탭 묶음·휴지통을 JSON으로 보관합니다. 확장을 제거하기 전에 백업하세요.</p><div class="toolbar"><button data-action="export" class="primary">전체 JSON 백업</button><button data-action="export-txt">보관함 URL을 TXT로</button></div><hr><h3>JSON 백업 가져오기</h3><p class="small muted">URL 서랍 v1 형식 · 최대 ${sizeText(LIMITS.backup)}. 기존 데이터에 병합하며 같은 URL은 기본적으로 건너뜁니다.</p><label>백업 파일 선택<input type="file" id="import-file" accept="application/json,.json"></label><div id="import-preview" class="small" aria-live="polite"></div><button data-action="import-apply" id="import-apply" disabled style="margin-top:15px">검토한 항목 병합</button><hr><h3>데이터 범위</h3><p class="small muted">브라우저 내부 IndexedDB에 저장합니다. 방문 기록을 삭제해도 유지되지만 확장을 제거하거나 프로필 데이터를 초기화하면 사라집니다. 쿠키는 수집하지 않습니다. 페이지 파일 보관을 직접 실행할 때만 해당 페이지와 허용한 리소스를 읽어 디스크에 저장합니다.</p></section></div></div>`;
+  const leftCol = content.querySelector('.settings-col-left');
+  const rightPanel = content.querySelector('.settings-col-right > section');
   const manifest = chrome.runtime.getManifest();
   const about = document.createElement('details');
   about.className = 'drawer-about';
   about.innerHTML = `<summary>URL 서랍 정보 <span>v${esc(manifest.version)}</span></summary>
     <div class="drawer-about-body">
       <strong>업데이트 내역</strong>
-      <p>12월 24~25일에 자동 적용되고 12월 26일 원래 테마로 복구되는 크리스마스 시즌 테마를 추가했습니다.</p>
+      <p>12월 24~25일에 자동 적용되고 12월 26일 원래 테마로 복구되는 크리스마스 시즌 테마와 프로그램 정보 탭, 단축키·마우스 조작 개선을 추가했습니다.</p>
       <p>${manifest.oauth2 ? 'Google Drive에서 기기 간 추가형 동기화를 켜고, 저장한 링크의 중복을 직접 검사할 수 있습니다.' : '로컬 JSON 파일로 저장한 링크와 탭 묶음을 백업하고 복원할 수 있습니다.'}</p>
       <p>탭 복구본에서 주소를 검색하고 필요한 탭만 선택해 열 수 있습니다.</p>
       <a href="privacy.html" target="_blank" rel="noopener noreferrer">개인정보와 데이터 보관 안내</a>
@@ -1045,7 +1098,7 @@ async function renderSettings() {
         <small>Buy Me a Coffee에서 자율 후원할 수 있습니다. 후원 여부는 기능 이용에 영향을 주지 않습니다.</small>
       </div>
     </div>`;
-  content.querySelector('.settings-layout > section').append(about);
+  leftCol.querySelector('section').append(about);
   const seasonToggle = $('#setting-season-theme');
   if (seasonToggle) {
     const storedSeason = await chrome.storage.local.get(SEASON_THEME_STORAGE_KEY).catch(() => ({}));
@@ -1055,21 +1108,65 @@ async function renderSettings() {
       toast(seasonToggle.checked ? '크리스마스 시즌 테마 자동 적용을 켰습니다.' : '시즌 테마를 끄고 기본 테마로 전환했습니다.');
     };
   }
-  await mountBackupTools(document.querySelector('.settings-layout > section:last-child'),{
+  await mountBackupTools(rightPanel,{
     settings: state.init.settings,backupFailed:state.init.backupStatus?.ok===false,
     beginOpen,refreshInit,onImported:async()=>{
       document.querySelector('.context-menu-settings')?.remove();
-      mountContextMenuSettings(document.querySelector('.settings-layout'), state.init.settings.contextMenus);
+      mountContextMenuSettings(leftCol, state.init.settings.contextMenus);
     },onBrowserCleared:async()=>{
       state.editor=null;state.dirty=false;state.importRaw=null;state.job=null;state.catalogSelection.clear();state.groupCatalogSelection.clear();state.groupDeleteUndo=null;
       await refreshInit();await renderSettings();await refreshJob();
     }
   });
-  mountContextMenuSettings(document.querySelector('.settings-layout'), config.contextMenus);
+  mountContextMenuSettings(leftCol, config.contextMenus);
   const archiveLink = document.createElement('section');
   archiveLink.className = 'panel settings-archive-link';
-  archiveLink.innerHTML = '<h2>저장한 페이지</h2><button type="button" data-action="go-archive-folder">저장 폴더 관리 및 PC 이전</button>';
-  document.querySelector('.settings-layout').append(archiveLink);
+  archiveLink.innerHTML = '<h2>저장한 페이지</h2><p class="small muted">오프라인 보관 폴더를 연결하거나 다른 PC로 이전할 수 있습니다.</p><button type="button" data-action="go-archive-folder">저장 폴더 관리 및 PC 이전</button>';
+  leftCol.append(archiveLink);
+}
+function renderAbout() {
+  const manifest = chrome.runtime.getManifest();
+  const shortcuts = [
+    ['현재 목록 전체 선택', ['Ctrl', 'A']],
+    ['목록 위 · 아래 이동 (Shift로 범위 선택)', ['↑', '↓']],
+    ['선택한 링크 · 폴더 이름 바꾸기', ['F2']],
+    ['선택한 항목 휴지통으로 이동', ['Delete']],
+    ['선택한 링크 URL 복사', ['Ctrl', 'C']],
+    ['선택한 링크 새 탭에서 열기', ['Ctrl', 'Enter']],
+    ['현재 화면 검색창으로 바로 이동', ['/']],
+    ['직전 작업 되돌리기', ['Ctrl', 'Z']],
+    ['메뉴 닫기 · 선택 해제 · 편집기 닫기', ['Esc']],
+    ['마우스만으로 작업하기', ['더블 클릭 열기', '우클릭 / ⋯ 메뉴']],
+  ];
+  content.innerHTML = `<div class="about-layout">
+    <section class="panel">
+      <div class="about-hero">
+        <h2>URL 서랍</h2>
+        <div class="about-badges"><span class="pill">v${esc(manifest.version)}</span><span class="pill">GPL-3.0-only</span></div>
+      </div>
+      <p class="small muted">URL·메모·탭 복원과 로컬 아카이브 서랍. 개발자 서버로 사용자 자료를 전송하지 않으며 모든 데이터는 브라우저와 연결한 로컬 폴더에 보관합니다.</p>
+      <div class="support-card">
+        <h3>☕ 개발자 후원하기</h3>
+        <p>URL 서랍이 유용하셨다면 Buy Me a Coffee로 자율 후원하실 수 있습니다. 후원 여부는 모든 기능 이용에 영향을 주지 않습니다.</p>
+        <a class="support-cta" href="https://buymeacoffee.com/m2m0ryc1oud" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">개발자에게 커피 한 잔 보내기 ↗</a>
+      </div>
+      <div class="about-links">
+        <a href="privacy.html" target="_blank" rel="noopener noreferrer">개인정보와 데이터 보관 안내</a>
+        <a href="https://discord.gg/WveRBwKKDt" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Discord 피드백 · 문의 ↗</a>
+        <a href="https://github.com/m2m0ryc1oud131/url-drawer" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">GitHub 오픈소스 ↗</a>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>최근 업데이트 내역</h2>
+      <p class="small"><strong>v${esc(manifest.version)}</strong></p>
+      <p class="small muted">• 12월 24~25일 자동 적용 후 26일 원래 테마로 복구되는 크리스마스 축제 테마와 설정 토글을 추가했습니다.<br>• 프로그램 정보 전용 탭과 좌우 균형 설정 레이아웃을 적용했습니다.<br>• Windows 탐색기 스타일 키보드 단축키(Ctrl+A, F2, Delete, ↑/↓, Ctrl+C, /)와 마우스 전용 버튼·더블 클릭·폴더 우클릭 메뉴를 추가했습니다.</p>
+      <hr>
+      <h3>키보드 · 마우스 단축키 안내</h3>
+      <div class="shortcut-list">
+        ${shortcuts.map(([label, keys]) => `<div class="shortcut-row"><span>${esc(label)}</span><span class="shortcut-kbd">${keys.map(k => `<kbd>${esc(k)}</kbd>`).join('')}</span></div>`).join('')}
+      </div>
+    </section>
+  </div>`;
 }
 async function refreshJob() {
   if (state.startingJob) return;
@@ -1653,6 +1750,28 @@ async function action(name, button) {
     case 'folder-open': return beginOpen(await rpc('folderTabs',{id:state.folderId}),{restore:true,skipExisting:true});
     case 'catalog-kind': return navigate(button.dataset.kind,state.folderId);
     case 'catalog-select-all': state.catalogSelection = new Set(pageCatalogRows().map(r => r.id)); return updateCatalogSelection();
+    case 'catalog-open': {
+      const links = selectedCatalogLinks();
+      if (links.length) return beginOpen(links);
+      return;
+    }
+    case 'catalog-copy': {
+      const links = selectedCatalogLinks();
+      if (links.length) return copyToClipboard(copyText(links), `${links.length}개 URL 복사 완료`);
+      return;
+    }
+    case 'row-open': {
+      const record = catalogLinks().find(r => r.id === id);
+      if (record) return beginOpen([record]);
+      return;
+    }
+    case 'row-menu': {
+      const record = catalogLinks().find(r => r.id === id);
+      if (!record) return;
+      const rect = button.getBoundingClientRect();
+      return openRecordMenu(record, rect.right - 180, rect.bottom + 4, button);
+    }
+    case 'go-about': return navigate('about');
     case 'catalog-trash': {
       const items = selectedCatalogLinks().map(r => ({ id: r.id, rev: r.rev }));
       if (!items.length) return;
@@ -2051,27 +2170,117 @@ installGroupDrag({
 });
 
 document.addEventListener('contextmenu',recordContextMenu);
+document.addEventListener('dblclick', event => {
+  if (event.target.closest('button, input, textarea, select, a')) return;
+  const row = event.target.closest('[data-record]');
+  if (!row || row.classList.contains('group-collection-row')) return;
+  const record = catalogLinks().find(r => r.id === row.dataset.record);
+  if (record && !record.deletedAt) beginOpen([record]).catch(error => toast(error.message, true));
+});
 document.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && event.target.matches('[data-record]')) selectRecord(event.target.dataset.record).catch(error => toast(error.message, true));
+  if (event.key === 'Enter' && event.target.matches('[data-record]') && !(event.ctrlKey || event.metaKey)) selectRecord(event.target.dataset.record).catch(error => toast(error.message, true));
   if (event.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return;
   const key = event.key.toLowerCase();
-  if ((event.ctrlKey || event.metaKey) && key === 'a' && state.view === 'groups') {
-    event.preventDefault();
-    const inCollection = event.target.closest('.group-collection');
-    if (!inCollection && state.editor?.type === 'group') {
-      state.groupSelection = new Set(groupTabIndices(state.editor.tabs, state.groupQuery, state.groupScope));
-      state.groupAnchor = [...state.groupSelection].at(-1) ?? null;
-      updateGroupSelection(state);
-    } else {
-      state.groupCatalogAnchor = null;
-      state.groupCatalogSelection = new Set(state.rows.map(row => row.id));
-      updateGroupCatalogSelection();
-    }
+  if (key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const searchBox = $('#search, #group-search, #bookmark-search', content);
+    if (searchBox) { event.preventDefault(); searchBox.focus(); searchBox.select(); }
     return;
   }
+  if ((event.ctrlKey || event.metaKey) && key === 'a') {
+    if (state.view === 'groups') {
+      event.preventDefault();
+      const inCollection = event.target.closest('.group-collection');
+      if (!inCollection && state.editor?.type === 'group') {
+        state.groupSelection = new Set(groupTabIndices(state.editor.tabs, state.groupQuery, state.groupScope));
+        state.groupAnchor = [...state.groupSelection].at(-1) ?? null;
+        updateGroupSelection(state);
+      } else {
+        state.groupCatalogAnchor = null;
+        state.groupCatalogSelection = new Set(state.rows.map(row => row.id));
+        updateGroupCatalogSelection();
+      }
+      return;
+    }
+    if (isCatalog()) {
+      event.preventDefault();
+      state.catalogSelection = new Set(pageCatalogRows().map(r => r.id));
+      updateCatalogSelection();
+      return;
+    }
+  }
+  if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && isCatalog() && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    const rows = [...content.querySelectorAll('[data-record]')];
+    if (rows.length) {
+      event.preventDefault();
+      const focused = document.activeElement?.closest('[data-record]');
+      const currentIdx = focused ? rows.indexOf(focused) : rows.findIndex(r => r.dataset.record === state.editor?.id);
+      const nextIdx = currentIdx < 0 ? 0 : Math.max(0, Math.min(rows.length - 1, currentIdx + (event.key === 'ArrowDown' ? 1 : -1)));
+      const nextRow = rows[nextIdx];
+      nextRow.focus({ preventScroll: false });
+      const nextId = nextRow.dataset.record;
+      if (state.view !== 'groups') {
+        if (!event.shiftKey) state.catalogSelection.clear();
+        state.catalogSelection.add(nextId);
+        updateCatalogSelection();
+      } else if (event.shiftKey) {
+        state.groupCatalogSelection.add(nextId);
+        updateGroupCatalogSelection();
+      }
+      selectRecord(nextId).catch(error => toast(error.message, true));
+      return;
+    }
+  }
+  if (event.key === 'F2' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const folderBtn = document.activeElement?.closest('#folders [data-action=folder-view]');
+    if (folderBtn) { event.preventDefault(); renameSidebarFolder(folderBtn.dataset.id).catch(error => toast(error.message, true)); return; }
+    const targetId = document.activeElement?.closest('[data-record]')?.dataset.record || state.editor?.id || [...state.catalogSelection][0];
+    if (targetId && isCatalog() && state.view !== 'trash') {
+      event.preventDefault();
+      focusRecordRename(targetId).catch(error => toast(error.message, true));
+      return;
+    }
+  }
+  if (event.key === 'Delete' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (['inbox', 'favorites', 'archive'].includes(state.view)) {
+      if (state.catalogSelection.size) { event.preventDefault(); action('catalog-trash').catch(error => toast(error.message, true)); return; }
+      if (state.editor?.id) { event.preventDefault(); trashSavedRecord(state.editor.id).catch(error => toast(error.message, true)); return; }
+    }
+    if (state.view === 'groups' && state.editor?.type === 'group' && state.groupSelection.size && !event.target.closest('.group-collection')) {
+      event.preventDefault();
+      action('group-delete-selected').catch(error => toast(error.message, true));
+      return;
+    }
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && isCatalog() && state.view !== 'groups' && state.view !== 'trash') {
+    const links = selectedCatalogLinks();
+    const targetLinks = links.length ? links : (state.editor?.url ? [state.editor] : []);
+    if (targetLinks.length) { event.preventDefault(); beginOpen(targetLinks).catch(error => toast(error.message, true)); return; }
+  }
+  if ((event.ctrlKey || event.metaKey) && key === 'c' && !window.getSelection()?.toString()) {
+    if (isCatalog() && state.view !== 'groups') {
+      const links = selectedCatalogLinks();
+      const targetLinks = links.length ? links : (state.editor?.url ? [state.editor] : []);
+      if (targetLinks.length) { event.preventDefault(); copyToClipboard(copyText(targetLinks), `${targetLinks.length}개 URL 복사 완료`).catch(error => toast(error.message, true)); return; }
+    }
+    if (state.view === 'groups' && state.editor?.type === 'group' && state.groupSelection.size) {
+      event.preventDefault();
+      const tabs = selectedGroupTabs();
+      if (tabs.length) copyToClipboard(copyText(tabs), `${tabs.length}개 URL 복사 완료`).catch(error => toast(error.message, true));
+      return;
+    }
+  }
   if (event.key === 'Escape' && !document.body.classList.contains('group-drag-active')) {
+    if (mouseMenu.isOpen) { mouseMenu.hide(); return; }
     if (state.editor?.type === 'group' && state.groupSelection.size && !event.target.closest('.group-collection')) { state.groupSelection.clear(); updateGroupSelection(state); }
     else if (state.groupCatalogSelection.size) { clearCatalogGroups(); updateGroupCatalogSelection(); }
+    else if (state.catalogSelection.size) { state.catalogSelection.clear(); updateCatalogSelection(); }
+    else if (selectedFolders.size) { selectedFolders.clear(); folderSelectionAnchor = null; drawFolderSelection(); }
+    else if (state.editor && state.view !== 'groups') { action('close-editor').catch(error => toast(error.message, true)); }
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && key === 'z' && !event.shiftKey && state.editor?.type !== 'group' && state.init?.protectUndo) {
+    event.preventDefault();
+    action('undo-protect').catch(error => toast(error.message, true));
     return;
   }
   if (state.editor?.type !== 'group') return;
