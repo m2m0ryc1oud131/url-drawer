@@ -1,0 +1,50 @@
+name: Close External Pull Requests
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  close-external-pr:
+    if: github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment and close external pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pull_number = context.payload.pull_request.number;
+
+            const body = [
+              'URL 서랍에 관심을 가져 주셔서 감사합니다.',
+              '',
+              '이 저장소는 코드 소유권 및 유지보수 일관성을 위해 **외부 코드 Pull Request를 머지하지 않는 정책(Open-source, Closed-contribution)**으로 운영하고 있어 본 PR은 자동으로 닫힙니다.',
+              '버그 제보나 개선 아이디어는 아래 Discord로 남겨 주시면 검토 후 직접 반영하겠습니다.',
+              '',
+              '- Discord: https://discord.gg/WveRBwKKDt',
+              '- 기여 정책: `CONTRIBUTING.md`',
+              '',
+              '---',
+              '',
+              'Thank you for your interest in URL Drawer.',
+              'This repository is open-source but does not accept external pull requests. Please share bug reports or feature ideas on Discord (https://discord.gg/WveRBwKKDt) instead.'
+            ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: pull_number,
+              body
+            });
+
+            await github.rest.pulls.update({
+              owner,
+              repo,
+              pull_number,
+              state: 'closed'
+            });
