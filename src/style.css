@@ -35,3 +35,25 @@
 .page-jump:not([hidden]){display:inline-flex;align-items:center;gap:6px;margin:0}
 .page-jump input[type=number]{width:4.5em;min-width:0;text-align:center;padding-inline:5px}
 .page-jump small{color:var(--muted);white-space:nowrap}
+:root[data-season="christmas"] .sidebar{background:#f4ede4;border-right-color:#e5d9ca}
+:root[data-season="christmas"] .nav-item:hover{background:#ebe1d4}
+:root[data-season="christmas"] .nav-item.active{background:#e5dacb;color:#174f38}
+:root[data-season="christmas"] .topbar{border-top:3px solid transparent;border-image:linear-gradient(90deg,#1d6346 0%,#b83232 50%,#c99738 100%) 1 0 0 0}
+:root[data-season="christmas"] .brand::after{content:"🎄";font-size:14px;margin-left:2px;line-height:1}
+:root[data-season="christmas"] .notice,:root[data-season="christmas"] .job-card,:root[data-season="christmas"] .soft-panel{background:#f5efe7;border-color:#e0d3c2}
+:root[data-season="christmas"] .record-row:hover,:root[data-season="christmas"] .record-row.selected{background:#f7f1e8}
+:root[data-season="christmas"] .brandmark i,:root[data-season="christmas"] .brandmark i:after{border-color:#b83232}
+.season-snow{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.season-snow i{position:absolute;top:-14px;display:block;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffffff 0%,#dfece7 70%,rgba(223,236,231,0) 100%);box-shadow:0 0 4px rgba(184,50,50,.12);opacity:.72;will-change:transform;animation:season-snow-fall var(--snow-dur,12s) linear var(--snow-delay,0s) infinite}
+.season-snow i:nth-child(odd){background:radial-gradient(circle at 35% 35%,#ffffff 0%,#f4e8d8 72%,rgba(244,232,216,0) 100%)}
+@keyframes season-snow-fall{0%{transform:translate3d(0,-16px,0)}50%{transform:translate3d(var(--snow-drift,14px),52vh,0)}100%{transform:translate3d(0,104vh,0)}}
+@media (prefers-reduced-motion: reduce){.season-snow{display:none}}
+@media (prefers-color-scheme: dark){
+  :root[data-season="christmas"]{--bg:#161d19;--paper:#202a24;--ink:#f3f5f1;--muted:#adb8b0;--line:#324038;--accent:#2ea367;--accent-hover:#258855;--wash:#22332a;--danger:#ff6b6b;--focus:#e5b85c}
+  :root[data-season="christmas"] .sidebar{background:#121815;border-right-color:#2a3730}
+  :root[data-season="christmas"] .nav-item:hover{background:#24322b}
+  :root[data-season="christmas"] .nav-item.active{background:#1f3b2c;color:#93e5b3}
+  :root[data-season="christmas"] .notice,:root[data-season="christmas"] .job-card,:root[data-season="christmas"] .soft-panel{background:#213028;border-color:#3b5546}
+  :root[data-season="christmas"] .record-row:hover,:root[data-season="christmas"] .record-row.selected{background:#27352e}
+  .season-snow i{background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.92) 0%,rgba(220,240,232,.55) 70%,rgba(220,240,232,0) 100%);opacity:.55}
+}

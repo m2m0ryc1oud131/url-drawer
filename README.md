@@ -35,6 +35,7 @@ npm run test:drive
 - 버그 제보, 개선 아이디어, 사용 문의는 모두 **[Discord](https://discord.gg/WveRBwKKDt)** 로 알려주세요.
 - 기여 정책 안내: [CONTRIBUTING.md](CONTRIBUTING.md) *(피드백은 Discord로 언제든 환영하며, 코드 소유권·유지보수 일관성을 위해 외부 PR은 직접 머지하지 않습니다)*
 - 보안 점검 범위: [SECURITY.md](SECURITY.md)
+- 버전별 변경 이력: [CHANGELOG.md](CHANGELOG.md)
 - 개발자 GitHub: [m2m0ryc1oud131](https://github.com/m2m0ryc1oud131)
 
 ## 라이선스

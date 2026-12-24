@@ -43,6 +43,31 @@
   display: grid; place-items: center; width: 29px; height: 29px;
   background: #116b55; color: white; border-radius: 9px;
 }
+:root[data-season="christmas"] .popup-body {
+  --bg: #fffdfa;
+  --line: #e7ddd1;
+  --accent: #1d6346;
+  --accent-hover: #154e37;
+  --wash: #f3eae0;
+  --soft: #f8f3ec;
+}
+:root[data-season="christmas"] .popup-pin {
+  border-top: 3px solid transparent;
+  border-image: linear-gradient(90deg, #1d6346 0%, #b83232 50%, #c99738 100%) 1 0 0 0;
+}
+:root[data-season="christmas"] .drawer-logo {
+  background: linear-gradient(135deg, #1d6346 0%, #b83232 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-season="christmas"] .popup-body {
+    --bg: #18201c;
+    --line: #314038;
+    --accent: #2ea367;
+    --accent-hover: #258855;
+    --wash: #22332a;
+    --soft: #1f2a24;
+  }
+}
 .popup-header-actions { gap: 3px; }
 .popup-header button {
   padding: 0 7px; color: var(--muted); background: transparent;

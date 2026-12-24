@@ -52,7 +52,76 @@ export function pagination(page, total, previous, next, size = 50) {
   const pages = Math.max(1, Math.ceil(total / size));
   return `<div class="pagination"><button type="button" data-action="${previous}" ${page === 0 ? 'disabled' : ''}>← 이전</button><span class="sr-only" aria-live="polite">${page + 1} / ${pages}</span>${pages > 1 ? pageJump(page, pages) : '<small>1 / 1</small>'}<button type="button" data-action="${next}" ${page + 1 >= pages ? 'disabled' : ''}>다음 →</button></div>`;
 }
+export const SEASON_THEME_STORAGE_KEY = 'drawerSeasonThemeOff';
+export function activeSeasonTheme(now = new Date(), disabled = false) {
+  if (disabled) return '';
+  const date = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.getMonth() === 11 && (date.getDate() === 24 || date.getDate() === 25) ? 'christmas' : '';
+}
+export function msUntilNextLocalDay(now = new Date()) {
+  const date = now instanceof Date ? now : new Date(now);
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 0, 0, 1, 0);
+  return Math.max(1000, next.getTime() - date.getTime());
+}
+const SNOW_FLAKES = [
+  [4, 6, 11, -2, 12], [11, 4, 14, -7, -10], [18, 7, 10, -4, 15], [26, 5, 13, -9, -12],
+  [34, 6, 12, -1, 10], [42, 4, 15, -6, -14], [50, 7, 11, -3, 14], [58, 5, 13, -8, -11],
+  [65, 6, 10, -5, 13], [73, 4, 14, -10, -9], [80, 7, 12, -2, 16], [87, 5, 13, -7, -13],
+  [93, 6, 11, -4, 10], [14, 5, 16, -11, 11], [47, 5, 15, -9, -12], [77, 6, 14, -6, 12],
+];
+function syncSnowLayer(active) {
+  const existing = document.querySelector('.season-snow');
+  if (!active || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    existing?.remove();
+    return;
+  }
+  if (existing) return;
+  const layer = document.createElement('div');
+  layer.className = 'season-snow';
+  layer.setAttribute('aria-hidden', 'true');
+  for (const [left, size, duration, delay, drift] of SNOW_FLAKES) {
+    const flake = document.createElement('i');
+    flake.style.left = `${left}%`;
+    flake.style.width = `${size}px`;
+    flake.style.height = `${size}px`;
+    flake.style.setProperty('--snow-dur', `${duration}s`);
+    flake.style.setProperty('--snow-delay', `${delay}s`);
+    flake.style.setProperty('--snow-drift', `${drift}px`);
+    layer.append(flake);
+  }
+  document.body?.append(layer);
+}
+export function installSeasonTheme() {
+  if (typeof document === 'undefined') return;
+  let disabled = false, midnightTimer;
+  const apply = () => {
+    const theme = activeSeasonTheme(new Date(), disabled);
+    if (theme) document.documentElement.dataset.season = theme;
+    else delete document.documentElement.dataset.season;
+    syncSnowLayer(theme === 'christmas');
+    clearTimeout(midnightTimer);
+    midnightTimer = setTimeout(apply, msUntilNextLocalDay());
+  };
+  apply();
+  const storage = globalThis.chrome?.storage;
+  storage?.local?.get(SEASON_THEME_STORAGE_KEY).then(data => {
+    disabled = Boolean(data?.[SEASON_THEME_STORAGE_KEY]);
+    apply();
+  }).catch(() => { /* 기본 자동 적용 상태를 유지합니다. */ });
+  const onChange = (changes, area) => {
+    if (area !== 'local' || !Object.hasOwn(changes, SEASON_THEME_STORAGE_KEY)) return;
+    disabled = Boolean(changes[SEASON_THEME_STORAGE_KEY]?.newValue);
+    apply();
+  };
+  storage?.onChanged?.addListener(onChange);
+  window.addEventListener('pagehide', () => {
+    clearTimeout(midnightTimer);
+    storage?.onChanged?.removeListener(onChange);
+  }, { once: true });
+}
 export function initializeDialogs() {
+  installSeasonTheme();
   document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   window.addEventListener('pagehide', () => clearTimeout(toastTimer), { once: true });
 }

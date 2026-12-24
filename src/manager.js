@@ -1,6 +1,6 @@
 import {recoveryCard, installRecoveryPreview} from './recovery-preview.js';
 import { parseUrls, copyText, LIMITS, matchRecord, groupOrder, moveTabOrder, tabDropOrder, groupTabIndices, appendGroupTabs, folderScope, isBrowserBookmark, openingSettings, OPEN_TARGETS, TAB_LOAD_TIMEOUT_MS } from './core.js';
-import { $, esc, rpc, toast, copyToClipboard, download, fileName, folderOptions, dateText, sizeText, initializeDialogs, createMouseMenu, bookmarkDateText, pagination, editTitleDialog, openTargetOptions } from './ui.js';
+import { $, esc, rpc, toast, copyToClipboard, download, fileName, folderOptions, dateText, sizeText, initializeDialogs, createMouseMenu, bookmarkDateText, pagination, editTitleDialog, openTargetOptions, SEASON_THEME_STORAGE_KEY } from './ui.js';
 import { bookmarkFolderName, bookmarkFolderPath, rollupBookmarkFolders } from './bookmark-folder-model.js';
 import { renderArchive, archiveBusy, disposeArchive } from './archive-ui.js';
 import {mountBackupTools,saveAllTabsFolder,fullDiskBackup} from './backup-ui.js';
@@ -1026,6 +1026,7 @@ async function renderSettings() {
     ${settingRow('autoStart','자동 시작','브라우저를 시작하거나 확장을 새로고침할 때 아래 두 복구 설정을 적용합니다.')}
     ${settingRow('startupPrompt','시작 시 복구 화면 열기','자동 시작을 켠 상태에서 이전 저장본이 있으면 복구 화면을 한 번 엽니다.')}
     ${settingRow('autoRestore','시작 시 자동으로 탭 복원','자동 시작을 켠 상태에서 이미 열린 주소를 건너뛰고 첫 20개까지 순차적으로 엽니다.')}
+    <div class="setting-row"><div><strong>크리스마스 시즌 테마 자동 적용</strong><p id="setting-season-help">12월 24~25일에 크리스마스 컬러와 은은한 눈 효과를 적용하고, 12월 26일에 원래 테마로 자동 복구합니다.</p></div><input type="checkbox" role="switch" id="setting-season-theme" aria-label="크리스마스 시즌 테마 자동 적용" aria-describedby="setting-season-help" checked></div>
     <hr><h3>탭 저장과 공간</h3>
     ${settingRow('automatic','자동 복구본 저장','탭이 바뀔 때 저장본을 갱신합니다. 최대 3세대, 전체 복구 데이터 3MB 이내입니다.')}
     <p class="small muted">${sizeText(state.init.used)} / ${sizeText(state.init.limit)} 사용 중. 이름 붙인 링크·탭 묶음은 자동 삭제하지 않습니다.</p><p class="small muted">삭제는 휴지통으로 이동합니다. 공간 확보가 필요하면 휴지통에서 영구 삭제하세요.</p><button data-action="go-trash">휴지통 열기</button></section><section class="panel"><h2>백업과 가져오기</h2><p class="small muted">링크·메모·폴더·탭 묶음·휴지통을 JSON으로 보관합니다. 확장을 제거하기 전에 백업하세요.</p><div class="toolbar"><button data-action="export" class="primary">전체 JSON 백업</button><button data-action="export-txt">보관함 URL을 TXT로</button></div><hr><h3>JSON 백업 가져오기</h3><p class="small muted">URL 서랍 v1 형식 · 최대 ${sizeText(LIMITS.backup)}. 기존 데이터에 병합하며 같은 URL은 기본적으로 건너뜁니다.</p><label>백업 파일 선택<input type="file" id="import-file" accept="application/json,.json"></label><div id="import-preview" class="small" aria-live="polite"></div><button data-action="import-apply" id="import-apply" disabled style="margin-top:15px">검토한 항목 병합</button><hr><h3>데이터 범위</h3><p class="small muted">브라우저 내부 IndexedDB에 저장합니다. 방문 기록을 삭제해도 유지되지만 확장을 제거하거나 프로필 데이터를 초기화하면 사라집니다. 쿠키는 수집하지 않습니다. 페이지 파일 보관을 직접 실행할 때만 해당 페이지와 허용한 리소스를 읽어 디스크에 저장합니다.</p></section></div>`;
@@ -1035,6 +1036,7 @@ async function renderSettings() {
   about.innerHTML = `<summary>URL 서랍 정보 <span>v${esc(manifest.version)}</span></summary>
     <div class="drawer-about-body">
       <strong>업데이트 내역</strong>
+      <p>12월 24~25일에 자동 적용되고 12월 26일 원래 테마로 복구되는 크리스마스 시즌 테마를 추가했습니다.</p>
       <p>${manifest.oauth2 ? 'Google Drive에서 기기 간 추가형 동기화를 켜고, 저장한 링크의 중복을 직접 검사할 수 있습니다.' : '로컬 JSON 파일로 저장한 링크와 탭 묶음을 백업하고 복원할 수 있습니다.'}</p>
       <p>탭 복구본에서 주소를 검색하고 필요한 탭만 선택해 열 수 있습니다.</p>
       <a href="privacy.html" target="_blank" rel="noopener noreferrer">개인정보와 데이터 보관 안내</a>
@@ -1044,6 +1046,15 @@ async function renderSettings() {
       </div>
     </div>`;
   content.querySelector('.settings-layout > section').append(about);
+  const seasonToggle = $('#setting-season-theme');
+  if (seasonToggle) {
+    const storedSeason = await chrome.storage.local.get(SEASON_THEME_STORAGE_KEY).catch(() => ({}));
+    seasonToggle.checked = !storedSeason?.[SEASON_THEME_STORAGE_KEY];
+    seasonToggle.onchange = async () => {
+      await chrome.storage.local.set({ [SEASON_THEME_STORAGE_KEY]: !seasonToggle.checked });
+      toast(seasonToggle.checked ? '크리스마스 시즌 테마 자동 적용을 켰습니다.' : '시즌 테마를 끄고 기본 테마로 전환했습니다.');
+    };
+  }
   await mountBackupTools(document.querySelector('.settings-layout > section:last-child'),{
     settings: state.init.settings,backupFailed:state.init.backupStatus?.ok===false,
     beginOpen,refreshInit,onImported:async()=>{
