@@ -1,0 +1,9 @@
+/dist/
+/node_modules/
+*.zip
+*.pem
+*.key
+.env*
+/url-drawer-data/
+/url-drawer-private-data/
+/profiles/

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>URL 서랍 · 보관 페이지</title>
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="archive-viewer.css">
+  <script type="module" src="archive-viewer.js"></script>
+</head>
+<body>
+  <header>
+    <div><strong id="viewer-title">보관 페이지</strong><p id="viewer-status" role="status" aria-live="polite">로컬 파일을 불러오는 중…</p></div>
+    <nav><a id="viewer-source" target="_blank" rel="noopener" hidden>원본 페이지 열기</a><button id="viewer-permission" hidden>폴더 접근 허용 · 다시 열기</button><a href="manager.html?view=archive">서랍으로</a></nav>
+  </header>
+  <details id="viewer-details" hidden><summary>누락·제외 이유 보기</summary><ul></ul></details>
+  <iframe id="archive-frame" title="오프라인 보관 페이지" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+</body>
+</html>

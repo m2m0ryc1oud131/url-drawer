@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>URL 서랍</title><script src="manager-first-click.js"></script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css"><link rel="stylesheet" href="manager.css"><script src="manager.js" type="module"></script></head>
+<body class="manager-app">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="manager.html?view=groups"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><span>URL 서랍<small></small></span></a>
+
+      <div class="nav-caption">탭 관리</div>
+      <nav aria-label="빠른 도구"><button class="nav-item" data-view="groups"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM6 4h12M8 11h8"/></svg>탭 묶음</button>
+<button class="nav-item" data-view="tabs"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M10 4v5"/></svg>열린 탭</button>
+<button class="nav-item" data-view="bulk"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 19 5M7 5h12v12"/></svg>여러 URL 열기</button>
+<button class="nav-item" data-view="recovery"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>탭 복구본</button>
+<button class="nav-item" data-view="sessions"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M9 9l6 6m0-6-6 6"/></svg>최근 닫은 탭</button></nav>
+      <div class="nav-caption">페이지와 메모</div>
+      <nav class="archive-nav" aria-label="페이지 아카이브"><button class="nav-item" data-view="archive"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg>보관함</button>
+<button class="nav-item" data-view="offline"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5zM9 9h6m-3-3v6"/></svg>페이지 저장</button></nav>
+      <button class="nav-item markdown-nav" data-view="markdown"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6m-6 5h6"/></svg>마크다운 메모</button>
+      <div class="nav-caption">링크 관리</div>
+      <nav aria-label="보관함"><button class="nav-item" data-view="inbox"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>일반 링크</button>
+<button class="nav-item" data-view="favorites"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3 6 6.5 1-4.7 4.6L18 21l-6-3-6 3 1.2-6.4L2.5 10 9 9z"/></svg>즐겨찾기</button>
+<button class="nav-item" data-view="saved-bookmarks"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>가져온 북마크</button>
+<button class="nav-item" data-view="trash"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>링크·묶음 휴지통</button></nav>
+      <button class="nav-item bookmark-nav" data-view="bookmarks"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>북마크 가져오기</button>
+      <div class="nav-caption folder-heading"><span>폴더</span><button id="add-folder" class="icon-button" aria-label="폴더 추가">+</button></div>
+      <div id="folder-selection" hidden>
+        <span id="folder-selection-count" class="small muted" role="status"></span>
+        <div class="toolbar"><button type="button" class="primary" data-action="merge-folders" disabled>합치기</button>
+          <button type="button" data-action="clear-folder-selection">선택 해제</button></div>
+      </div>
+      <div id="folders"></div>
+      <div class="sidebar-bottom"><button class="nav-item" data-view="opening"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>탭 열기 설정</button>
+<button class="nav-item" data-view="settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M12 9a3 3 0 1 0 .1 0M12 1v2m0 18v2M1 12h2m18 0h2"/></svg>설정 · 백업</button><div class="storage"><span id="storage-label">브라우저 저장소</span><progress id="storage-progress" max="1" value="0" aria-label="저장 공간 사용량"></progress><small>브라우저 저장 공간</small></div></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><span class="eyebrow">빠른 작업</span><div class="topbar-actions"><button id="save-current-group" data-action="group-save-current" class="primary">현재 창을 묶음으로 저장</button><button id="save-all-folder">모든 창의 링크를 폴더에 저장</button><button id="copy-all">현재 창 URL 복사</button><button id="checkpoint">모든 창 복구본 저장</button></div></header>
+      <main>
+        <div id="offer" hidden></div>
+        <div class="page-heading"><div><div id="page-kicker" class="eyebrow">QUICK TOOLS</div><h1 id="page-title">여러 URL 열기</h1><p id="page-description">주소를 모아 붙여넣고, 한 번에 작업을 시작하세요.</p></div><button type="button" id="archive-switch" class="primary" hidden></button><button class="new-url-group" data-action="group-new" hidden>＋ URL로 새 묶음 만들기</button><button id="add-link" hidden>+ URL 추가</button></div>
+        <section id="job-panel" class="job-card" aria-label="탭 열기 작업" hidden>
+          <div class="job-header">
+            <h2 id="job-title" role="status" aria-live="polite"></h2>
+            <div class="job-meter"><span id="job-count"></span><strong id="job-percent"></strong></div>
+          </div>
+          <progress id="job-progress" max="1" aria-label="탭 열기 진행률"></progress>
+          <div class="job-footer">
+            <div><p id="job-phase"></p><p id="job-results"></p></div>
+            <div class="job-actions">
+              <button data-action="job-pause" hidden>일시 정지</button>
+              <button data-action="job-resume" class="primary" hidden>나머지도 계속 열기</button>
+              <button data-action="job-cancel" hidden>작업 종료</button>
+              <button data-action="job-retry" hidden>실패한 탭만 재시도</button>
+              <button data-action="job-hide" hidden>닫기</button>
+            </div>
+          </div>
+          <p id="job-pending" class="small" hidden>중단 직전 탭이 이미 만들어졌을 수 있어요. 열린 탭을 확인한 뒤 계속하기를 눌러주세요.</p>
+          <details id="job-failures" hidden><summary>실패한 주소 확인</summary><ul></ul></details>
+        </section>
+        <div id="content" aria-busy="true"><section class="panel drawer-loading"><p role="status">URL 서랍을 여는 중…</p><progress aria-label="URL 서랍 불러오는 중"></progress></section></div>
+      </main>
+      <footer><span>URL 서랍 <span class="version">1.8.0</span></span><span>로컬 저장 · 단계적 탭 열기 · 오프라인 페이지 보관</span></footer>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="copy-dialog"><h2>URL 직접 복사</h2><p>클립보드 접근이 허용되지 않았습니다. 아래 주소를 선택해 Ctrl+C로 복사하세요.</p><textarea id="copy-fallback" rows="10" readonly aria-label="복사할 URL 목록"></textarea><button data-close-dialog>닫기</button></dialog>
+</body></html>

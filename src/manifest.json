@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "URL 서랍 — 탭 저장과 URL 모음 [DEV]",
+  "version": "1.33.0",
+  "description": "URL·메모·탭 복원과 로컬 아카이브 서랍. HTML·이미지·음성·영상을 연결 폴더에 보관하고 폴더째 이전합니다.",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms",
+    "activeTab",
+    "contextMenus",
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "optional_permissions": [
+    "bookmarks",
+    "sessions",
+    "pageCapture"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "URL 서랍 [DEV]",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "options_page": "manager.html",
+  "incognito": "split",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
+  }
+}
