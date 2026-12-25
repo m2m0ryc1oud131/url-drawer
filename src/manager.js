@@ -904,7 +904,7 @@ function showShortcutsDialog() {
       <div class="shortcut-row"><span>개별 다중 선택 토글</span><span class="shortcut-kbd"><kbd>Ctrl</kbd><kbd>좌클릭</kbd></span></div>
       <div class="shortcut-row"><span>드래그 박스 영역 선택</span><span class="shortcut-kbd"><kbd>빈 공간 드래그</kbd></span></div>
       <div class="shortcut-row"><span>폴더 · 휴지통 · 보안 폴더로 이동</span><span class="shortcut-kbd"><kbd>⋮⋮ 드래그</kbd><kbd>사이드바 드롭</kbd></span></div>
-      <div class="shortcut-row"><span>현재 페이지 전체 선택 / 해제</span><span class="shortcut-kbd"><kbd>Ctrl</kbd><kbd>A</kbd> / <kbd>Esc</kbd></span></div>
+      <div class="shortcut-row"><span>현재 페이지 전체 선택 / 해제</span><span class="shortcut-kbd"><kbd>Ctrl</kbd><kbd>A</kbd> / <kbd>Esc</kbd> · <kbd>빈 공간 클릭</kbd></span></div>
       <div class="shortcut-row"><span>위 · 아래 이동 / 연속 범위 선택</span><span class="shortcut-kbd"><kbd>↑</kbd><kbd>↓</kbd> / <kbd>Shift+↑↓</kbd></span></div>
       <div class="shortcut-row"><span>포커스 항목 선택 토글 / 맨 위·아래</span><span class="shortcut-kbd"><kbd>Space</kbd> / <kbd>Home</kbd><kbd>End</kbd></span></div>
       <div class="shortcut-row"><span>이름 바꾸기 / 휴지통 이동</span><span class="shortcut-kbd"><kbd>F2</kbd> / <kbd>Delete</kbd></span></div>
@@ -2483,6 +2483,67 @@ async function action(name, button) {
     case 'job-retry': return beginOpen(state.job.failures);
   }
 }
+const OUTSIDE_CLICK_IGNORE_SELECTOR = [
+  'button',
+  'input',
+  'textarea',
+  'select',
+  'label',
+  'a',
+  'summary',
+  'dialog',
+  '.mouse-menu',
+  '.group-tools-panel',
+  '.catalog-selection-toolbar',
+  '.group-batch',
+  '.group-collection-select',
+  '.group-select-actions',
+  '.group-primary-actions',
+  '.tabs-select-bar',
+  '.tab-row',
+  '[data-group-row]',
+  '[data-record]',
+  '[data-sv-id]',
+  '.toast',
+].join(', ');
+
+function clearWorkspaceSelections({ includeFolders = true } = {}) {
+  if (state.editor?.type === 'group' && state.groupSelection.size) {
+    state.groupSelection.clear();
+    updateGroupSelection(state);
+  }
+  if (state.groupCatalogSelection.size) {
+    clearCatalogGroups();
+    updateGroupCatalogSelection();
+  }
+  if (state.catalogSelection.size) {
+    state.catalogSelection.clear();
+    updateCatalogSelection();
+  }
+  if ((state.view === 'tabs' || state.view === 'bookmarks') && state.selection.size) {
+    state.selection.clear();
+    document.querySelectorAll('[data-select-index]').forEach(c => { c.checked = false; });
+    updateSelectionCount();
+  }
+  if (state.view === 'vault') {
+    content.dispatchEvent(new CustomEvent('vault-clear-selection'));
+  }
+  if (includeFolders && selectedFolders.size) {
+    selectedFolders.clear();
+    folderSelectionAnchor = null;
+    drawFolderSelection();
+  }
+}
+
+function clearSelectionsForOutsideClick(event) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!event.target?.isConnected) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (window.getSelection()?.toString()) return;
+  if (event.target.closest(OUTSIDE_CLICK_IGNORE_SELECTOR)) return;
+  clearWorkspaceSelections({ includeFolders: true });
+}
+
 async function handleClick(event) {
   if(event.target.closest('a[data-url-link]') && (event.detail===0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey))return;
   const card = event.target.closest('[data-group-row]');
@@ -2490,6 +2551,10 @@ async function handleClick(event) {
     const modified = event.ctrlKey || event.metaKey || event.shiftKey;
     if (modified && event.target.matches('input[type=checkbox]')) event.preventDefault();
     if (modified || !event.target.closest('input,label')) {
+      if (state.groupCatalogSelection.size) {
+        clearCatalogGroups();
+        updateGroupCatalogSelection();
+      }
       applyGroupClick(Number(card.dataset.groupRow), event);
       return;
     }
@@ -2566,6 +2631,14 @@ async function handleClick(event) {
       event.preventDefault();
       return selectCatalogGroups({ ctrlKey: state.groupSelectMode || event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey }, id);
     }
+    if (state.groupCatalogSelection.size) {
+      clearCatalogGroups();
+      updateGroupCatalogSelection();
+    }
+    if (state.groupSelection.size && state.editor?.id === id) {
+      state.groupSelection.clear();
+      updateGroupSelection(state);
+    }
     state.groupCatalogAnchor = id;
   } else if (row && isCatalog() && state.view !== 'groups') {
     const id = row.dataset.record;
@@ -2574,9 +2647,17 @@ async function handleClick(event) {
       selectCatalogRow({ ctrlKey: state.catalogSelectMode || event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey }, id);
       return;
     }
+    if (state.catalogSelection.size) {
+      state.catalogSelection.clear();
+      updateCatalogSelection();
+    }
     state.catalogAnchor = id;
   }
-  if (row && state.editor?.id!==row.dataset.record) return selectRecord(row.dataset.record);
+  if (row) {
+    if (state.editor?.id !== row.dataset.record) return selectRecord(row.dataset.record);
+    return;
+  }
+  clearSelectionsForOutsideClick(event);
 }
 function toggleGroupTools() {
   const panel = $('#group-tools');
@@ -3135,13 +3216,22 @@ installMarqueeSelect($('.workspace') || content, {
     if (mode === 'tabs') {
       marqueeBaseSelection = additive ? new Set(state.selection) : new Set();
     } else if (mode === 'groupTabs') {
+      if (!additive && state.groupCatalogSelection.size) {
+        clearCatalogGroups();
+        updateGroupCatalogSelection();
+      }
       marqueeBaseSelection = additive ? new Set(state.groupSelection) : new Set();
     } else if (mode === 'groups') {
+      if (!additive && state.groupSelection.size) {
+        state.groupSelection.clear();
+        updateGroupSelection(state);
+      }
       marqueeBaseSelection = additive ? new Set(state.groupCatalogSelection) : new Set();
     } else {
       marqueeBaseSelection = additive ? new Set(state.catalogSelection) : new Set();
     }
   },
+  onEmptyDrag: () => clearWorkspaceSelections({ includeFolders: false }),
   onUpdate: (hitIds, { mode }) => {
     if (mode === 'vault') {
       content.dispatchEvent(new CustomEvent('vault-marquee-update', { detail: { hitIds } }));

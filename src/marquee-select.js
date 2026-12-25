@@ -157,9 +157,10 @@ function detectInitialSurface(target, queryRoot) {
  *   isEnabled: () => boolean,
  *   onStart?: (info: { additive: boolean, mode: string, isGroup: boolean }) => void,
  *   onUpdate: (hitIds: Array<string>, options: { additive: boolean, mode: string, isGroup: boolean }) => void,
+ *   onEmptyDrag?: () => void,
  * }} callbacks
  */
-export function installMarqueeSelect(listenRoot, { queryRoot = listenRoot, isEnabled, onStart, onUpdate }) {
+export function installMarqueeSelect(listenRoot, { queryRoot = listenRoot, isEnabled, onStart, onUpdate, onEmptyDrag }) {
   let startClientX = 0;
   let startClientY = 0;
   let startAnchorX = 0;
@@ -404,7 +405,9 @@ export function installMarqueeSelect(listenRoot, { queryRoot = listenRoot, isEna
   window.addEventListener('mouseup', () => {
     if (!tracking) return;
     const wasActive = active;
+    const wasEmpty = active && !startedNotified && !additive;
     cleanup();
+    if (wasEmpty) onEmptyDrag?.();
     if (wasActive) {
       setTimeout(() => { suppressNextClick = false; }, 0);
     }

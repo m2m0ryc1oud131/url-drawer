@@ -15,7 +15,7 @@ const SHORTCUT_ITEMS = [
   ['범위 다중 선택 / 개별 다중 선택', ['Shift + 좌클릭', 'Ctrl + 좌클릭']],
   ['드래그 박스 영역 선택', ['빈 공간 드래그']],
   ['폴더 · 휴지통 · 보안 폴더로 이동', ['⋮⋮ 드래그 → 사이드바']],
-  ['현재 목록 전체 선택 / 선택 해제', ['Ctrl + A', 'Esc']],
+  ['현재 목록 전체 선택 / 선택 해제', ['Ctrl + A', 'Esc', '빈 공간 클릭']],
   ['목록 위 · 아래 이동 (Shift 범위 확장)', ['↑', '↓']],
   ['포커스 항목 선택 토글 / 맨 위 · 아래', ['Space', 'Home', 'End']],
   ['선택한 링크 · 폴더 이름 바꾸기', ['F2']],
@@ -216,6 +216,7 @@ export function renderAboutView(container) {
           <span class="pill">v${esc(manifest.version)}</span>
         </div>
         <ul class="release-list small muted">
+          <li><strong>Windows 탐색기 스타일 클릭 선택 해제 (v2.0.1)</strong>: 드래그 박스나 다중 선택 후 화면 빈 공간·패널 여백을 클릭하거나 다른 묶음·링크를 일반 클릭하면 선택이 즉시 해제됩니다.</li>
           <li><strong>보안 폴더 &amp; AES-256-GCM 9대 영역 종합 백업·동기화</strong>: 비밀번호 잠금 보안 폴더와 PBKDF2-SHA-256(600,000회) 암호화 백업·클라우드 폴더 동기화(오프라인 보관 페이지 포함)·PC 이전 패키지를 지원합니다. (비밀번호 길이 제한 없음)</li>
           <li><strong>전문 탭 5종 분리</strong>: <strong>백업</strong> · <strong>동기화</strong> · <strong>마이그레이션</strong> · <strong>권한 관리</strong> · <strong>데이터 파쇄</strong>로 역할을 완전히 분리했습니다.</li>
           <li><strong>링크 서랍 통합 · 카테고리 · 묶음 보기</strong>: 일반 링크·즐겨찾기·북마크를 한곳에 통합하고, 카테고리 필터와 폴더·사이트·카테고리 묶음 보기를 제공합니다.</li>
