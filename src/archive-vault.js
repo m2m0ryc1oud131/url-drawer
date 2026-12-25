@@ -54,9 +54,8 @@ export function passwordFileIds(file) {
 }
 
 export async function deriveArchiveKey(passphrase, file) {
-  if (typeof passphrase !== 'string' || !passphrase.length || passphrase.length > 512 ||
-      (!file && (passphrase.length < 12 || !passphrase.trim()))) {
-    throw new Error('새 마스터 비밀번호는 12자 이상으로 입력하세요.');
+  if (typeof passphrase !== 'string' || !passphrase.length || passphrase.length > 512) {
+    throw new Error('마스터 비밀번호를 1자 이상 512자 이하로 입력하세요.');
   }
   if (file) passwordFileIds(file);
   const salt = file?.salt ?? encode(random(16));

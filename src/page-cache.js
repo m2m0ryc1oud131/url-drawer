@@ -19,5 +19,11 @@ export function createPageCache(limit = 8) {
 }
 
 export function catalogCacheKey(options = {}) {
-  return [options.view || 'inbox', Math.max(0, Number(options.page) || 0), String(options.q || '').trim().toLocaleLowerCase(), options.folderId || ''].join('\0');
+  return [
+    options.view || 'inbox',
+    Math.max(0, Number(options.page) || 0),
+    String(options.q || '').trim().toLocaleLowerCase(),
+    options.folderId || '',
+    typeof options.category === 'string' ? options.category : '',
+  ].join('\0');
 }

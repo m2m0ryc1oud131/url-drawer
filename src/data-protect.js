@@ -1,4 +1,5 @@
 import { LIMITS, bytes, canonical, cleanGroup, cleanLink, fingerprint, uid, validateBackup, folderHierarchy, folderIdentity, bookmarkIdentity, isBrowserBookmark } from './core.js';
+import { validateBackupExtras } from './full-snapshot.js';
 
 const SECRET_KEYS = new Set(['password', 'secret', 'master', 'masterPassword', 'passphrase', 'credentials', 'token']);
 
@@ -38,7 +39,7 @@ export async function changedRecords(summary, records) {
   return { changed, removedIds: [...previous.keys()].filter(id => !seen.has(id)) };
 }
 
-export async function sealBackup(records, { kind = 'full', exportedAt = new Date().toISOString(), baseName = '', baseIntegrity = '', removedIds = [] } = {}) {
+export async function sealBackup(records, { kind = 'full', exportedAt = new Date().toISOString(), baseName = '', baseIntegrity = '', removedIds = [], extras = null } = {}) {
   const payload = {
     app: 'url-drawer', schemaVersion: 1, kind, exportedAt,
     records: records.map(redactSecrets),
@@ -47,6 +48,9 @@ export async function sealBackup(records, { kind = 'full', exportedAt = new Date
     payload.baseName = String(baseName || '');
     payload.baseIntegrity = String(baseIntegrity || '');
     payload.removedIds = removedIds.filter(id => typeof id === 'string');
+  }
+  if (extras && typeof extras === 'object') {
+    payload.extras = await validateBackupExtras(extras);
   }
   const integrity = await fingerprint(canonical(payload));
   const output = { ...payload, integrity };
@@ -61,7 +65,7 @@ export async function openBackup(raw) {
   catch { throw new Error('손상된 백업 파일입니다. JSON을 읽을 수 없습니다.'); }
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('손상된 백업 파일입니다.');
   if (data.app !== 'url-drawer' || !Array.isArray(data.records)) throw new Error('URL 서랍 백업 파일이 아닙니다.');
-  if (data.schemaVersion === 2) throw new Error('컴퓨터 이전용 파일입니다. 다른 컴퓨터로 옮기기에서 가져오세요.');
+  if (data.schemaVersion === 2) throw new Error('다른 컴퓨터로 이전(마이그레이션) 전용 파일입니다. 왼쪽 마이그레이션 탭에서 가져오세요.');
   if (data.schemaVersion !== 1) throw new Error('URL 서랍 v1 백업 형식이 아닙니다.');
   const legacy = data.integrity === undefined;
   if (!legacy) {
@@ -69,8 +73,10 @@ export async function openBackup(raw) {
     if (typeof integrity !== 'string' || await fingerprint(canonical(payload)) !== integrity) throw new Error('손상된 백업 파일입니다. 무결성 검사가 실패했습니다.');
   }
   const records = validateBackup(JSON.stringify({ app: 'url-drawer', schemaVersion: 1, records: data.records }));
+  const extras = data.extras !== undefined ? await validateBackupExtras(data.extras) : null;
   return {
     records,
+    extras,
     kind: data.kind === 'incremental' ? 'incremental' : 'full',
     legacy,
     removedIds: Array.isArray(data.removedIds) ? data.removedIds.filter(id => typeof id === 'string') : [],

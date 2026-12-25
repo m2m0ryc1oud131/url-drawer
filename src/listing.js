@@ -2,7 +2,7 @@ import { compareSavedGroups, folderScope } from './core.js';
 import { isBrowserBookmark } from './core.js';
 
 export const PAGE_SIZE = 50;
-export const LISTING_VIEWS = Object.freeze(['inbox', 'favorites', 'archive', 'saved-bookmarks', 'groups', 'trash']);
+export const LISTING_VIEWS = Object.freeze(['all-links', 'inbox', 'favorites', 'archive', 'saved-bookmarks', 'groups', 'trash']);
 
 const byUpdated = (a, b) => b.updatedAt - a.updatedAt || String(a.id).localeCompare(String(b.id));
 
@@ -10,8 +10,8 @@ export function recordViews(record) {
   if (record?.type !== 'link' && record?.type !== 'group') return [];
   if (record.deletedAt) return ['trash'];
   if (record.type === 'group') return ['groups'];
-  if (isBrowserBookmark(record)) return ['saved-bookmarks'];
-  const views = [];
+  if (isBrowserBookmark(record)) return ['all-links', 'saved-bookmarks'];
+  const views = ['all-links'];
   if (record.archived) views.push('archive');
   if (record.favorite) views.push('favorites');
   if (!record.archived && !record.favorite) views.push('inbox');
@@ -20,6 +20,7 @@ export function recordViews(record) {
 
 export function listingSearchText(record) {
   const parts = [record.title, record.url, record.note, record.sourcePath];
+  if (record.category) parts.push(record.category);
   const tags = record.tags;
   if (tags) for (let i = 0; i < tags.length; i++) parts.push(tags[i]);
   const tabs = record.tabs;
@@ -86,7 +87,12 @@ function pageOf(rows, page) {
   return { rows: rows.slice(start, start + PAGE_SIZE).map(publicListing), count: rows.length, page };
 }
 
-function queryBookmarks(index, page, q, folderId, bookmark) {
+function matchesCategory(row, category) {
+  if (!category) return true;
+  return category === '__none__' ? !row.category : row.category === category;
+}
+
+function queryBookmarks(index, page, q, folderId, category, bookmark) {
   const folders = bookmark.folders || [];
   const folderIds = folderId ? folderScope(folders, folderId) : null;
   const all = index.byView.get('saved-bookmarks') || [];
@@ -103,6 +109,7 @@ function queryBookmarks(index, page, q, folderId, bookmark) {
   for (let i = 0; i < source.length; i++) {
     const row = source[i];
     if (folderIds ? !folderIds.has(row.folderId) : folderId && row.folderId !== folderId) continue;
+    if (!matchesCategory(row, category)) continue;
     if (q && !row.text.includes(q)) continue;
     urls.add(row.key);
     matched.push(row);
@@ -124,10 +131,13 @@ export function queryPrepared(index, options = {}, bookmark = {}) {
   const view = options.view || 'inbox';
   const q = String(options.q || '').trim().toLocaleLowerCase();
   const folderId = options.folderId || '';
-  if (view === 'saved-bookmarks') return queryBookmarks(index, page, q, folderId, bookmark);
+  const category = typeof options.category === 'string' ? options.category : '';
+  if (view === 'saved-bookmarks') return queryBookmarks(index, page, q, folderId, category, bookmark);
   const listings = index.byView.get(view) || [];
   if (!q) {
-    const rows = folderId ? listings.filter(row => row.folderId === folderId) : listings;
+    const rows = (folderId || category)
+      ? listings.filter(row => (!folderId || row.folderId === folderId) && matchesCategory(row, category))
+      : listings;
     return pageOf(rows, page);
   }
   const terms = index.termsByView.get(view) || [];
@@ -148,6 +158,7 @@ export function queryPrepared(index, options = {}, bookmark = {}) {
   for (let i = 0; i < terms.length; i++) {
     const term = terms[i];
     if (folderId && term.folderId !== folderId) continue;
+    if (!matchesCategory(term, category)) continue;
     if (!term.text.includes(q)) continue;
     if (count >= start && rows.length < PAGE_SIZE) rows.push(publicListing(term));
     count++;

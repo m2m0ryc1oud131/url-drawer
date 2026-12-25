@@ -11,16 +11,17 @@
   --focus: #b3cbaa;
 }
 :root[data-season="christmas"] {
-  --bg: #fbf8f3;
-  --paper: #fffdfa;
-  --ink: #223029;
-  --muted: #6e756e;
-  --line: #e7ddd1;
-  --accent: #1d6346;
-  --accent-hover: #154e37;
-  --wash: #f2eae0;
-  --danger: #b53838;
-  --focus: #d9a84e;
-  --season-red: #b83232;
-  --season-gold: #c99738;
+  --bg: #faf5ee;
+  --paper: #fff;
+  --ink: #231d1b;
+  --muted: #70645d;
+  --line: #e9ddd0;
+  --accent: #b52d36;
+  --accent-hover: #941f27;
+  --wash: #fbecef;
+  --danger: #b52d36;
+  --focus: #e4b566;
+  --season-red: #b52d36;
+  --season-pine: #195e42;
+  --season-gold: #c69335;
 }

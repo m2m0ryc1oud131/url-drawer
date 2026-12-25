@@ -12,13 +12,14 @@ import { backupAlarmMinutes, changedRecords, generationSummary, openBackup, plan
 import { applyLibraryPlan, restoreMany, storeUndo, trashMany, undoLastProtect } from './protect-store.js';
 import { startupRestoreDecision } from './startup-restore.js';
 import { backgroundErrorCode, safeDiagnosticMessage } from './diagnostics.js';
-import { mergeGroupTabs, filterNewTabs } from './group-edit.js';
+import { mergeGroupTabs, filterNewTabs, moveSelection, moveSelectionStep } from './group-edit.js';
 import { installClosedTabNote } from './closed-tab-note.js';
+import { RESTORED_CLOSED_URLS_KEY, collectFullExtras, importFullExtras, summarizeExtras } from './full-snapshot.js';
 
 const privateContext = Boolean(chrome.extension.inIncognitoContext);
 const closedNote = privateContext ? null : installClosedTabNote();
 const privateActions = new Set(['init','list','tabs','tabOverview','openManager','settings','job','save']);
-const readActions = new Set(['driveSync','syncLinks','init','list','get','tabs','tabOverview','recovery','sessions']);
+const readActions = new Set(['driveSync','syncLinks','init','list','get','tabs','tabOverview','recovery','sessions','trashExtras']);
 const profileWindow = window => Boolean(window.incognito) === privateContext;
 let chain = Promise.resolve(), pumpTimer = null, captureTimer = null, captureSince = 0;
 let managerChain = Promise.resolve(), foregroundRequested = false;
@@ -61,40 +62,101 @@ async function catalog(options = {}) {
   if (epoch === cacheEpoch) pageCache.set(key, structuredClone(data));
   return data;
 }
-async function moveSavedGroup({id, direction, targetId, folderId}) {
+async function moveSavedGroup({ id, ids, direction, targetId, folderId }) {
   return transaction('readwrite', async db => {
     const all = (await db.all('group')).filter(group => !group.deletedAt).sort(compareSavedGroups);
     const groups = folderId ? all.filter(group => group.folderId === folderId) : all;
-    const from = groups.findIndex(group => group.id === id);
-    if (from < 0) throw new Error('이동할 묶음을 찾지 못했습니다.');
-    let to;
-    if (direction === 'top') to = 0;
-    else if (direction === 'bottom') to = groups.length - 1;
-    else if (direction === 'up') to = Math.max(0, from - 1);
-    else if (direction === 'down') to = Math.min(groups.length - 1, from + 1);
-    else if (direction === 'before' || direction === 'after') {
+    const requestedIds = Array.isArray(ids) && ids.length ? [...new Set(ids)] : (id ? [id] : []);
+    const movingIndices = [];
+    for (let i = 0; i < groups.length; i++) {
+      if (requestedIds.includes(groups[i].id)) movingIndices.push(i);
+    }
+    if (!movingIndices.length) throw new Error('이동할 묶음을 찾지 못했습니다.');
+
+    let order;
+    if (['top', 'up', 'down', 'bottom'].includes(direction)) {
+      order = moveSelectionStep(groups.length, movingIndices, direction);
+    } else if (direction === 'before' || direction === 'after') {
       const target = groups.findIndex(group => group.id === targetId);
       if (target < 0) throw new Error('놓을 위치의 묶음이 사라졌습니다.');
-      if (target === from) return {index: from, moved: false};
+      if (movingIndices.includes(target)) return { index: movingIndices[0], moved: false, count: movingIndices.length };
       const slot = target + Number(direction === 'after');
-      to = slot > from ? slot - 1 : slot;
-    } else throw new Error('묶음 이동 위치를 선택하세요.');
-    if (from === to) return {index: from, moved: false};
-    const [group] = groups.splice(from, 1);
-    groups.splice(to, 0, group);
-    let folderIndex = 0;
-    const ordered = folderId ? all.map(item => item.folderId === folderId ? groups[folderIndex++] : item) : groups;
-    for (const [index, item] of ordered.entries()) {
-      if (item.collectionOrder !== index) await db.put({...item, collectionOrder: index});
+      order = moveSelection(groups.length, movingIndices, slot);
+    } else {
+      throw new Error('묶음 이동 위치를 선택하세요.');
     }
-    return {index: to, moved: true};
+
+    if (order.every((oldIdx, newIdx) => oldIdx === newIdx)) {
+      return { index: movingIndices[0], moved: false, count: movingIndices.length };
+    }
+    const reordered = order.map(oldIdx => groups[oldIdx]);
+    let folderIndex = 0;
+    const ordered = folderId ? all.map(item => item.folderId === folderId ? reordered[folderIndex++] : item) : reordered;
+    for (const [index, item] of ordered.entries()) {
+      if (item.collectionOrder !== index) await db.put({ ...item, collectionOrder: index });
+    }
+    const focusId = requestedIds[0];
+    const nextIndex = Math.max(0, reordered.findIndex(item => item.id === focusId));
+    return { index: nextIndex, moved: true, count: movingIndices.length };
+  });
+}
+async function setItemsCategory({ items, category }) {
+  if (!Array.isArray(items) || !items.length || items.length > LIMITS.urls) {
+    throw new Error('카테고리를 지정할 항목을 1~1,000개 선택하세요.');
+  }
+  const cleanCat = category ? safeText(String(category).replace(/[\r\n\t]+/g, ' ').trim(), 40, '카테고리') : '';
+  return transaction('readwrite', async db => {
+    const before = [];
+    const seen = new Set();
+    let changed = 0;
+    const now = Date.now();
+    for (const item of items) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      const record = await db.get(item.id);
+      if (!record || !['link', 'group'].includes(record.type) || record.deletedAt) continue;
+      if ((record.category || '') === cleanCat) continue;
+      before.push(structuredClone(record));
+      const next = { ...record, rev: (record.rev || 1) + 1, updatedAt: now };
+      if (cleanCat) next.category = cleanCat;
+      else delete next.category;
+      await db.put(next);
+      changed++;
+    }
+    if (before.length) await storeUndo(db, 'edit', before);
+    return { changed, category: cleanCat };
+  });
+}
+async function moveItemsToFolder({ items, folderId }) {
+  if (!Array.isArray(items) || !items.length || items.length > LIMITS.urls || typeof folderId !== 'string') {
+    throw new Error('이동할 항목과 대상 폴더를 선택하세요.');
+  }
+  return transaction('readwrite', async db => {
+    const folder = folderId ? await db.get(folderId) : null;
+    if (folderId && (folder?.type !== 'folder' || folder.deletedAt)) throw new Error('대상 폴더를 찾지 못했습니다.');
+    const before = [];
+    const seen = new Set();
+    let moved = 0;
+    const now = Date.now();
+    for (const item of items) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      const record = await db.get(item.id);
+      if (!record || !['link', 'group'].includes(record.type) || record.deletedAt) continue;
+      if ((record.folderId || '') === folderId) continue;
+      before.push(structuredClone(record));
+      await db.put({ ...record, folderId, rev: (record.rev || 1) + 1, updatedAt: now });
+      moved++;
+    }
+    if (before.length) await storeUndo(db, 'edit', before);
+    return { moved, title: folder?.title || '미분류' };
   });
 }
 async function moveGroupsToFolder({ items, folderId }) {
   if (!Array.isArray(items) || !items.length || items.length > 50 || typeof folderId !== 'string') throw new Error('이동할 묶음과 폴더를 선택하세요.');
   return transaction('readwrite', async db => {
     const folder = folderId ? await db.get(folderId) : null;
-    if (folderId && folder?.type !== 'folder') throw new Error('대상 폴더를 찾지 못했습니다.');
+    if (folderId && (folder?.type !== 'folder' || folder.deletedAt)) throw new Error('대상 폴더를 찾지 못했습니다.');
     const now = Date.now(), ids = new Set();
     let moved = 0;
     for (const { id, rev } of items) {
@@ -119,7 +181,8 @@ async function saveRecord(data, forceDuplicate = false) {
       const duplicate = (await db.urlRecords(clean.key)).find(r => r.type === 'link' && !r.deletedAt && isBrowserBookmark(r) === isBrowserBookmark(clean));
       if (duplicate) return { duplicate: { id: duplicate.id, title: duplicate.title } };
     }
-    if (clean.folderId && (await db.get(clean.folderId))?.type !== 'folder') clean.folderId = '';
+    const targetFolder = clean.folderId ? await db.get(clean.folderId) : null;
+    if (clean.folderId && (targetFolder?.type !== 'folder' || targetFolder.deletedAt)) clean.folderId = '';
     const now = Date.now();
     const record = { ...old, ...clean, id: old?.id || uid(), type: data.type === 'group' ? 'group' : 'link', createdAt: old?.createdAt || now, updatedAt: now, rev: (old?.rev || 0) + 1, deletedAt: old?.deletedAt || null };
     await db.put(record); return { record };
@@ -131,7 +194,13 @@ async function changeRecord(id, action, revision) {
     if (!record || !['link', 'group'].includes(record.type)) throw new Error('항목을 찾지 못했습니다.');
     if (revision !== undefined && revision !== record.rev) throw new Error('다른 화면에서 수정했습니다. 다시 선택하세요.');
     if (action === 'delete') record.deletedAt = Date.now();
-    else if (action === 'restore') { record.deletedAt = null; if (record.folderId && !(await db.get(record.folderId))) record.folderId = ''; }
+    else if (action === 'restore') {
+      record.deletedAt = null;
+      if (record.folderId) {
+        const folder = await db.get(record.folderId);
+        if (folder?.type !== 'folder' || folder.deletedAt) record.folderId = '';
+      }
+    }
     else if (action === 'archive' && record.type === 'link' && !isBrowserBookmark(record)) record.archived = !record.archived;
     else if (action === 'favorite' && record.type === 'link' && !isBrowserBookmark(record)) record.favorite = !record.favorite;
     else if (action === 'purge' && record.deletedAt) { await db.remove(id); return; }
@@ -286,7 +355,7 @@ async function saveContextUrls(urls) {
 async function regularDrawerRequest(action, data) {
   if (action === 'profile') {
     const [value,folders,config] = await Promise.all([
-      settings(),list('folder'),localConfig('archive-library').catch(()=>null)
+      settings(),list('folder').then(all => all.filter(f => !f.deletedAt)),localConfig('archive-library').catch(()=>null)
     ]);
     return { settings:value, folders, limit:LIMITS.data, used:0, archiveFolder:config?.name || '', archiveReady:await regularArchiveReady(config) };
   }
@@ -354,7 +423,7 @@ async function contextFavorite(info, tab) {
 async function trimRecovery(db, newestId) {
   const types = ['recovery.manual', 'recovery.auto', 'recovery.closed'];
   const offeredId = await db.meta('offeredId');
-  const records = (await Promise.all(types.map(t => db.all(t)))).flat().sort((a, b) => b.createdAt - a.createdAt);
+  const records = (await Promise.all(types.map(t => db.all(t)))).flat().filter(r => !r.deletedAt).sort((a, b) => b.createdAt - a.createdAt);
   const protectedIds = new Set([newestId, offeredId, records.find(r => r.type === 'recovery.manual' && r.id !== newestId)?.id]);
   let total = records.reduce((n, r) => n + bytes(r), 0);
   const survivors = [];
@@ -396,7 +465,7 @@ async function saveSnapshot(tabs, type = 'recovery.manual', title = '') {
 }
 async function recoveryList() {
   return transaction('readonly', async db => {
-    const records = (await Promise.all(['recovery.manual', 'recovery.auto', 'recovery.closed'].map(t => db.all(t)))).flat();
+    const records = (await Promise.all(['recovery.manual', 'recovery.auto', 'recovery.closed'].map(t => db.all(t)))).flat().filter(r => !r.deletedAt);
     return { rows: records.sort((a, b) => b.createdAt - a.createdAt).map(({ tabs, ...r }) => ({ ...r, tabCount: tabs.length })), offeredId: await db.meta('offeredId') };
   });
 }
@@ -564,36 +633,91 @@ async function pumpBatch() {
   if (job.status === 'running') schedulePump(opening.tabDelayMs);
   else await chrome.alarms.clear('url-drawer-pump');
 }
+async function collectClosedTabInputs(data = {}) {
+  const noteState = await localConfig('closed-tab-note-state').catch(() => null);
+  let recentSessionUrls = [];
+  if (data.includeClosedTabs !== false) {
+    try {
+      if (await chrome.permissions.contains({ permissions: ['sessions'] })) {
+        const list = await recentlyClosed();
+        recentSessionUrls = list.flatMap(item => item.tabs.map(tab => tab.url));
+      }
+    } catch {
+      /* 최근 닫은 탭 권한이 없거나 조회할 수 없는 경우 건너뜁니다. */
+    }
+  }
+  return {
+    closedNoteUrls: Array.isArray(data.closedNoteUrls) ? data.closedNoteUrls : [],
+    closedNotePending: Array.isArray(noteState?.pending) ? noteState.pending : [],
+    closedNoteSavedAt: Number(noteState?.savedAt) || 0,
+    closedNoteEnabled: noteState?.enabled === true,
+    recentSessionUrls,
+  };
+}
 async function importRecords(raw, apply, keepDuplicates = false, options = {}) {
   const opened = await openBackup(raw);
   const duplicates = options.duplicates || (keepDuplicates ? 'keep' : 'skip');
   const mode = options.mode === 'update' ? 'update' : 'merge';
+  const extraOpts = {
+    restoreSettings: options.restoreSettings === true,
+    restoreSecretVault: options.restoreSecretVault !== false,
+    overwriteSecretVault: options.overwriteSecretVault === true,
+    restoreClosedTabs: options.restoreClosedTabs !== false,
+  };
   const existing = await transaction('readonly', db => db.all());
   const used = await transaction('readonly', db => db.meta('bytes', 0));
   const plan = planLibraryImport(existing, opened.records, { mode, duplicates });
+  const extrasPreview = await importFullExtras(opened.extras, { ...extraOpts, apply: false });
+  const totalDelta = plan.delta + (extrasPreview.deltaBytes || 0);
   const preview = {
     added: plan.added.length, updated: plan.updates.length, skipped: plan.skipped, total: opened.records.length,
-    kind: opened.kind, legacy: opened.legacy, removedIds: opened.removedIds.length, fits: used + plan.delta <= LIMITS.data,
+    kind: opened.kind, legacy: opened.legacy, removedIds: opened.removedIds.length,
+    fits: used + totalDelta <= LIMITS.data,
+    extras: extrasPreview,
+    extrasSummary: summarizeExtras(opened.extras),
   };
   if (!apply) return preview;
+  if (!preview.fits) throw new Error('가져오면 저장 공간 24MB를 넘습니다. 기존 자료는 그대로 두었습니다.');
   const written = await applyLibraryPlan(plan, used);
-  return { ...preview, ...written };
+  const extrasApplied = await importFullExtras(opened.extras, { ...extraOpts, apply: true });
+  if (extrasApplied.settingsApplied && extrasApplied.settings) {
+    await setupContextMenus().catch(notifyError);
+    if (!extrasApplied.settings.automatic) { clearTimeout(captureTimer); captureTimer = null; captureSince = 0; }
+    if (!extrasApplied.settings.autoStart || !extrasApplied.settings.startupPrompt) await clearStartupOffer();
+    await scheduleLibraryBackup(extrasApplied.settings.backupInterval, true);
+  }
+  return { ...preview, ...written, extras: extrasApplied };
 }
-async function exportLibrary(data) {
+async function exportLibrary(data = {}) {
   if (data.recoveryId) {
     const snapshot = await read(data.recoveryId);
     if (!snapshot?.tabs) throw new Error('복구본을 찾지 못했습니다.');
     const record = { ...cleanGroup(snapshot), id: snapshot.id, type: 'group', rev: 1, createdAt: snapshot.createdAt, updatedAt: snapshot.updatedAt };
     return sealBackup([record], { kind: 'full' });
   }
-  const records = (await transaction('readonly', db => db.all())).filter(record => ['link', 'group', 'folder'].includes(record.type)).map(redactSecrets);
+  const allDb = await transaction('readonly', db => db.all());
+  const records = allDb.filter(record => ['link', 'group', 'folder'].includes(record.type) && !(record.type === 'folder' && record.deletedAt)).map(redactSecrets);
   if (data.incremental) {
     const generation = await transaction('readonly', db => db.meta('backupGeneration'));
     if (!generation?.summary?.length && records.length) throw new Error('증분 백업은 전체 백업을 한 번 저장한 뒤에 만들 수 있습니다.');
     const { changed, removedIds } = await changedRecords(generation?.summary || [], records);
     return sealBackup(changed, { kind: 'incremental', baseIntegrity: generation?.integrity || '', removedIds });
   }
-  const output = await sealBackup(records, { kind: 'full' });
+  let extras = null;
+  if (data.includeExtras !== false) {
+    const closedInputs = await collectClosedTabInputs(data);
+    extras = await collectFullExtras({
+      allDbRecords: allDb,
+      ...closedInputs,
+      archiveManifest: data.archiveManifest || null,
+      includeRecovery: data.includeRecovery !== false,
+      includeTrashedFolders: data.includeTrashedFolders !== false,
+      includeSettings: data.includeSettings !== false,
+      includeSecretVault: data.includeSecretVault !== false,
+      includeClosedTabs: data.includeClosedTabs !== false,
+    });
+  }
+  const output = await sealBackup(records, { kind: 'full', extras });
   if (!data.deferGeneration) await rememberGeneration(output, records);
   return output;
 }
@@ -636,11 +760,11 @@ async function saveTabsToFolder(data) {
   const windows=[...new Set(snapshot.rows.map(tab=>tab.windowId))];
   const result=await transaction('readwrite',async db=>{
     let folder;
-    if (data.folderId) { folder=await db.get(data.folderId); if(folder?.type!=='folder')throw new Error('저장할 폴더를 찾지 못했습니다.'); }
+    if (data.folderId) { folder=await db.get(data.folderId); if(folder?.type!=='folder'||folder.deletedAt)throw new Error('저장할 폴더를 찾지 못했습니다.'); }
     else {
       const title=safeText(String(data.title||'').trim(),100,'폴더 이름');
       if(!title)throw new Error('새 폴더 이름을 입력해주세요.');
-      if((await db.all('folder')).some(f=>!f.parentId&&f.title===title))throw new Error('같은 이름의 폴더가 있습니다. 기존 폴더를 선택하거나 다른 이름을 입력해주세요.');
+      if((await db.all('folder')).some(f=>!f.deletedAt&&!f.parentId&&f.title===title))throw new Error('같은 이름의 폴더가 있습니다. 기존 폴더를 선택하거나 다른 이름을 입력해주세요.');
       folder={id:uid(),type:'folder',title,createdAt:Date.now(),updatedAt:Date.now()};await db.put(folder);
     }
     const old=await db.all('link');
@@ -654,7 +778,8 @@ async function saveTabsToFolder(data) {
 }
 async function folderTabs(id) {
   return transaction('readonly',async db=>{
-    if((await db.get(id))?.type!=='folder')throw new Error('폴더가 삭제되었습니다.');
+    const f = await db.get(id);
+    if (f?.type !== 'folder' || f.deletedAt) throw new Error('폴더가 삭제되었습니다.');
     const records=(await db.all('link')).filter(r=>r.folderId===id&&!r.deletedAt&&!isBrowserBookmark(r)).sort((a,b)=>(a.tabState?.order??Number.MAX_SAFE_INTEGER)-(b.tabState?.order??Number.MAX_SAFE_INTEGER)||a.createdAt-b.createdAt||a.id.localeCompare(b.id));
     if(records.length>LIMITS.urls)throw new Error('폴더 안에 1,000개를 초과하는 링크가 있습니다. 나눠서 열어주세요.');
     return records.map(r=>cleanTab({...r.tabState,url:r.url,title:r.title,note:r.note}));
@@ -687,7 +812,7 @@ async function clearBrowser(data) {
   });
   await closedNote('clear');
   await chrome.storage.session.remove(['clearBrowserPlan','liveTabs','startupView','startupRestoreId','favoriteContextError']);
-  await chrome.storage.local.remove(['lastBackgroundError','backupStatus']);
+  await chrome.storage.local.remove(['lastBackgroundError','backupStatus','quickDraft',RESTORED_CLOSED_URLS_KEY,'drawerCustomCategories']);
   await scheduleLibraryBackup('off');await setupContextMenus();broadcast();return true;
 }
 async function bookmarkTree() {
@@ -726,11 +851,28 @@ export async function dispatch(message, sender) {
   if (privateContext && action === 'settings') return requestRegularDrawer('options',{archiveOptions:data.archiveOptions});
   if (privateContext && action === 'save') return requestRegularDrawer('saveLink',data);
   switch (action) {
-    case 'transferExport': return createMigration(chrome.runtime.getManifest().version);
+    case 'transferExport': {
+      const closedInputs = await collectClosedTabInputs(data);
+      return createMigration(chrome.runtime.getManifest().version, {
+        ...closedInputs,
+        archiveManifest: data.archiveManifest || null,
+        includeSecretVault: data.includeSecretVault !== false,
+        includeClosedTabs: data.includeClosedTabs !== false,
+      });
+    }
     case 'transferImport': {
-      const result=await importMigration(data.raw,{apply:data.apply===true,restoreSettings:data.restoreSettings===true});
+      const result=await importMigration(data.raw,{
+        apply:data.apply===true,
+        restoreSettings:data.restoreSettings===true,
+        restoreSecretVault:data.restoreSecretVault!==false,
+        overwriteSecretVault:data.overwriteSecretVault===true,
+        restoreClosedTabs:data.restoreClosedTabs!==false,
+      });
       if(data.apply===true){
-        if(result.settingsApplied)await setupContextMenus();
+        if(result.settingsApplied){
+          await setupContextMenus();
+          await scheduleLibraryBackup(result.settings.backupInterval, true);
+        }
         if(result.settingsApplied&&!result.settings.automatic){clearTimeout(captureTimer);captureTimer=null;captureSince=0;}
         if(result.settingsApplied&&(!result.settings.autoStart||!result.settings.startupPrompt))await clearStartupOffer();
         broadcast();
@@ -738,7 +880,7 @@ export async function dispatch(message, sender) {
       return result;
     }
     case 'init': {
-      const [folders, info, config, diagnostics] = await Promise.all([
+      const [allFolders, info, config, diagnostics] = await Promise.all([
         list('folder'),
         transaction('readonly', async db => {
           const undo = await db.meta('protectUndo');
@@ -746,6 +888,7 @@ export async function dispatch(message, sender) {
         }),
         settings(), chrome.storage.local.get(['lastBackgroundError', 'backupStatus']),
       ]);
+      const folders = allFolders.filter(folder => !folder.deletedAt);
       return { settings: config, folders, ...info, limit: LIMITS.data, backgroundError: diagnostics.lastBackgroundError, backupStatus: backupAlarmMinutes(config.backupInterval) ? diagnostics.backupStatus || null : null };
     }
     case 'diagnostics': {
@@ -769,6 +912,8 @@ export async function dispatch(message, sender) {
     case 'get': { const r = await read(data.id); if (!r) throw new Error('항목을 찾을 수 없습니다.'); return r; }
     case 'save': { const result = await saveRecord(data.record, data.forceDuplicate); broadcast(); return result; }
     case 'moveGroupsToFolder': { const result = await moveGroupsToFolder(data); if (result.moved) broadcast(); return result; }
+    case 'moveItemsToFolder': { const result = await moveItemsToFolder(data); if (result.moved) broadcast(); return result; }
+    case 'setCategory': { const result = await setItemsCategory(data); if (result.changed) broadcast(); return result; }
     case 'appendGroup': { const result = await appendToGroup(data); if (result.added) broadcast(); return result; }
     case 'mergeGroups': {const result=await mergeGroups(data);broadcast();return result;}
     case 'removeGroupTabs': {const result=await removeGroupTabs(data);broadcast();return result;}
@@ -781,8 +926,69 @@ export async function dispatch(message, sender) {
         if(data.items){
           if(!Array.isArray(data.items)||data.items.length>10000||new Set(data.items.map(item=>item.id)).size!==data.items.length)throw new Error('삭제 대상을 다시 확인해주세요.');
           for(const item of data.items){const record=await db.get(item.id);if(!record?.deletedAt||!['link','group'].includes(record.type)||record.rev!==item.rev)throw new Error('휴지통 항목이 변경되었습니다. 다시 확인해주세요.');await db.remove(record.id);}
+        }else if(data.includeAll){
+          for(const record of await db.all())if(record.deletedAt&&(['link','group','folder'].includes(record.type)||record.type.startsWith('recovery.')))await db.remove(record.id);
         }else for(const record of await db.all())if(record.deletedAt&&['link','group'].includes(record.type))await db.remove(record.id);
       });broadcast();return true;
+    }
+    case 'trashExtras': {
+      return transaction('readonly', async db => {
+        const folders = (await db.all('folder')).filter(f => f.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
+        const recoveries = (await Promise.all(['recovery.manual', 'recovery.auto', 'recovery.closed'].map(t => db.all(t))))
+          .flat().filter(r => r.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt)
+          .map(({ tabs, ...rest }) => ({ ...rest, tabCount: Array.isArray(tabs) ? tabs.length : 0 }));
+        return { folders, recoveries };
+      });
+    }
+    case 'restoreFolder': {
+      await transaction('readwrite', async db => {
+        const folder = await db.get(data.id);
+        if (folder?.type !== 'folder' || !folder.deletedAt) throw new Error('복원할 폴더를 찾지 못했습니다.');
+        const parent = folder.previousParentId ? await db.get(folder.previousParentId) : null;
+        const parentId = parent?.type === 'folder' && !parent.deletedAt ? parent.id : '';
+        const peers = (await db.all('folder')).filter(f => !f.deletedAt && (f.parentId || '') === parentId && f.id !== folder.id);
+        let title = folder.title;
+        if (peers.some(f => f.title === title)) title = `${title} (복원)`.slice(0, 200);
+        const now = Date.now();
+        const itemIds = Array.isArray(folder.previousItemIds) ? folder.previousItemIds : [];
+        const { previousParentId: _pp, previousItemIds: _pi, ...base } = folder;
+        await db.put({ ...base, title, parentId, deletedAt: null, updatedAt: now });
+        for (const itemId of itemIds) {
+          const item = await db.get(itemId);
+          if (item && ['link', 'group'].includes(item.type) && !item.deletedAt && !item.folderId) {
+            await db.put({ ...item, folderId: folder.id, rev: (item.rev || 1) + 1, updatedAt: now });
+          }
+        }
+      });
+      broadcast();
+      return true;
+    }
+    case 'purgeFolder': {
+      await transaction('readwrite', async db => {
+        const folder = await db.get(data.id);
+        if (folder?.type !== 'folder' || !folder.deletedAt) throw new Error('삭제할 폴더를 찾지 못했습니다.');
+        await db.remove(folder.id);
+      });
+      broadcast();
+      return true;
+    }
+    case 'restoreRecovery': {
+      await transaction('readwrite', async db => {
+        const r = await db.get(data.id);
+        if (!r?.type?.startsWith('recovery.') || !r.deletedAt) throw new Error('복원할 복구본을 찾지 못했습니다.');
+        await db.put({ ...r, deletedAt: null, updatedAt: Date.now() });
+      });
+      broadcast('recovery');
+      return true;
+    }
+    case 'purgeRecovery': {
+      await transaction('readwrite', async db => {
+        const r = await db.get(data.id);
+        if (!r?.type?.startsWith('recovery.') || !r.deletedAt) throw new Error('삭제할 복구본을 찾지 못했습니다.');
+        await db.remove(r.id);
+      });
+      broadcast('recovery');
+      return true;
     }
     case 'mergeFolders': {
       const result = await mergeFolders(data);
@@ -792,25 +998,31 @@ export async function dispatch(message, sender) {
     case 'folder': {
       await transaction('readwrite', async db => {
         if (data.remove) {
-          const folder = await db.get(data.id); if (folder?.type !== 'folder') throw new Error('폴더를 찾지 못했습니다.');
+          const folder = await db.get(data.id); if (folder?.type !== 'folder' || folder.deletedAt) throw new Error('폴더를 찾지 못했습니다.');
           if (data.updatedAt !== undefined && folder.updatedAt !== data.updatedAt) throw new Error('폴더가 변경되었습니다. 목록을 새로고침하세요.');
+          const now = Date.now();
           for (const child of await db.all('folder')) {
-            if (child.parentId === data.id) await db.put({ ...child, parentId: folder.parentId || '', updatedAt: Date.now() });
+            if (!child.deletedAt && child.parentId === data.id) await db.put({ ...child, parentId: folder.parentId || '', updatedAt: now });
           }
+          const movedItemIds = [];
           for (const type of ['link', 'group']) for (const r of await db.all(type)) {
-            if (r.folderId === data.id) await db.put({ ...r, folderId: '', rev: r.rev + 1, updatedAt: Date.now() });
+            if (r.folderId === data.id) {
+              movedItemIds.push(r.id);
+              await db.put({ ...r, folderId: '', rev: r.rev + 1, updatedAt: now });
+            }
           }
-          await db.remove(data.id);
+          await db.put({ ...folder, parentId: '', deletedAt: now, previousParentId: folder.parentId || '', previousItemIds: movedItemIds, updatedAt: now });
         } else {
           const old = data.id ? await db.get(data.id) : null;
-          if (data.id && old?.type !== 'folder') throw new Error('폴더를 찾지 못했습니다.');
+          if (data.id && (old?.type !== 'folder' || old.deletedAt)) throw new Error('폴더를 찾지 못했습니다.');
           if (old && data.updatedAt !== undefined && old.updatedAt !== data.updatedAt) throw new Error('폴더가 변경되었습니다. 목록을 새로고침하세요.');
           const title = safeText(String(data.title ?? '').trim(), 200, '폴더 이름');
           if (!title) throw new Error('폴더 이름을 입력하세요.');
           if (old?.title === title) return;
           const parentId = old ? old.parentId || '' : data.parentId || '';
-          if (parentId && (await db.get(parentId))?.type !== 'folder') throw new Error('상위 폴더를 찾지 못했습니다.');
-          const peers = (await db.all('folder')).filter(f => (f.parentId || '') === parentId && f.id !== old?.id);
+          const parentRec = parentId ? await db.get(parentId) : null;
+          if (parentId && (parentRec?.type !== 'folder' || parentRec.deletedAt)) throw new Error('상위 폴더를 찾지 못했습니다.');
+          const peers = (await db.all('folder')).filter(f => !f.deletedAt && (f.parentId || '') === parentId && f.id !== old?.id);
           if (peers.some(f => f.title === title)) throw new Error('같은 위치에 그 이름의 폴더가 있습니다.');
           const now = Date.now();
           const record = old ? { ...old, title, updatedAt: Math.max(now, old.updatedAt + 1) }
@@ -838,7 +1050,16 @@ export async function dispatch(message, sender) {
     case 'checkpoint': { const t = await currentTabs(data.baseWindowId, true); const record = await saveSnapshot(t.rows); broadcast('recovery'); return { record, excluded: t.excluded }; }
     case 'recovery': return recoveryList();
     case 'removeRecovery': {
-      await transaction('readwrite', async db => { const r = await db.get(data.id); if (!r?.type.startsWith('recovery.')) throw new Error('복구본을 찾지 못했습니다.'); if(data.updatedAt!==undefined&&data.updatedAt!==r.updatedAt)throw new Error('복구본이 변경되었습니다. 다시 확인해주세요.'); await db.remove(r.id); if (await db.meta('offeredId') === r.id) await db.setMeta('offeredId', null); }); broadcast('recovery'); return true;
+      await transaction('readwrite', async db => {
+        const r = await db.get(data.id);
+        if (!r?.type.startsWith('recovery.') || r.deletedAt) throw new Error('복구본을 찾지 못했습니다.');
+        if (data.updatedAt !== undefined && data.updatedAt !== r.updatedAt) throw new Error('복구본이 변경되었습니다. 다시 확인해주세요.');
+        const now = Date.now();
+        await db.put({ ...r, deletedAt: now, updatedAt: now });
+        if (await db.meta('offeredId') === r.id) await db.setMeta('offeredId', null);
+      });
+      broadcast('recovery');
+      return true;
     }
     case 'dismissOffer': await clearStartupOffer(); return true;
     case 'openManager': await openManager(data.view, data.baseWindowId, Number.isInteger(data.tabId) ? { tab: String(data.tabId) } : {}); return true;
@@ -917,13 +1138,32 @@ export async function dispatch(message, sender) {
     }
     case 'driveSync': return driveSync.command(data);
     case 'syncLinks': return transaction('readonly', async db=>{
-      const folders=new Map((await db.all('folder')).map(r=>[r.id,r.title]));
+      const folders=new Map((await db.all('folder')).filter(r=>!r.deletedAt).map(r=>[r.id,r.title]));
       return (await db.all('link')).filter(r=>!r.deletedAt).map(({id,url,title,folderId,rev,favorite,note})=>
         ({id,url,title,folderId,rev,favorite,hasNote:!!note,folder:folders.get(folderId)||'미분류'}));
     });
     case 'fullDiskBackup': return writeFullBackup(data.retry ? 'retry' : 'manual');
     case 'export': return exportLibrary(data);
-    case 'import': { const result = await importRecords(data.raw, data.apply, data.keepDuplicates, { mode: data.mode, duplicates: data.duplicates }); if (data.apply) broadcast(); return result; }
+    case 'import': {
+      const result = await importRecords(data.raw, data.apply, data.keepDuplicates, {
+        mode: data.mode,
+        duplicates: data.duplicates,
+        restoreSettings: data.restoreSettings === true,
+        restoreSecretVault: data.restoreSecretVault !== false,
+        overwriteSecretVault: data.overwriteSecretVault === true,
+        restoreClosedTabs: data.restoreClosedTabs !== false,
+      });
+      if (data.apply) broadcast();
+      return result;
+    }
+    case 'restoredClosedTabs': {
+      if (data.command === 'clear') {
+        await chrome.storage.local.remove(RESTORED_CLOSED_URLS_KEY);
+        return { urls: [] };
+      }
+      const res = await chrome.storage.local.get(RESTORED_CLOSED_URLS_KEY);
+      return { urls: Array.isArray(res?.[RESTORED_CLOSED_URLS_KEY]) ? res[RESTORED_CLOSED_URLS_KEY] : [] };
+    }
     case 'undoProtect': { const result = await undoLastProtect(); broadcast(); return result; }
     case 'trashMany': { const result = await trashMany(data.items); broadcast(); return result; }
     case 'restoreMany': { const result = await restoreMany(data.items); broadcast(); return result; }
@@ -934,12 +1174,13 @@ export async function dispatch(message, sender) {
       const source = Object.hasOwn(BOOKMARK_SOURCES, data.source) ? BOOKMARK_SOURCES[data.source] : undefined;
       const clean = data.links.map(l => cleanLink({ ...l, ...(source ? { source } : {}), folderId: root, archived: !!data.archived, bookmarkPlacement: preserve }));
       const result = await transaction('readwrite', async db => {
-        if (root && (await db.get(root))?.type !== 'folder') throw new Error('저장할 폴더가 삭제되었습니다. 다른 폴더를 선택하세요.');
+        const rootFolder = root ? await db.get(root) : null;
+        if (root && (rootFolder?.type !== 'folder' || rootFolder.deletedAt)) throw new Error('저장할 폴더가 삭제되었습니다. 다른 폴더를 선택하세요.');
         const newRecords = [], now = Date.now();
         let added = 0, updated = 0, foldersAdded = 0, elsewhere = 0, savedHere = false;
-        const destination = source && root && !preserve ? folderScope(await db.all('folder'), root) : null;
+        const destination = source && root && !preserve ? folderScope((await db.all('folder')).filter(f => !f.deletedAt), root) : null;
         if (preserve) {
-          const folders = new Map((await db.all('folder')).map(folder => [folderIdentity(folder), folder.id]));
+          const folders = new Map((await db.all('folder')).filter(f => !f.deletedAt).map(folder => [folderIdentity(folder), folder.id]));
           const resolve = (sourceFolders = []) => {
             if (!Array.isArray(sourceFolders)) throw new Error('원본 폴더 정보가 올바르지 않습니다.');
             let parentId = root;
@@ -1078,6 +1319,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 });
 chrome.runtime.onInstalled.addListener(() => exclusive(async () => {
   if (privateContext) return;
+  await backfillListings().catch(notifyError);
   await setupContextMenus();
   await scheduleLibraryBackup((await settings()).backupInterval);
   const existing = await read('__settings');

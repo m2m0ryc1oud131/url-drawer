@@ -8,7 +8,7 @@ import { crc32 } from './zip.js';
 import { bytes, safeText, urlInfo, LIMITS } from './core.js';
 import { archiveLockName, withRegularArchiveLock } from './private-drawer-bridge.js';
 
-const privateContext = Boolean(chrome.extension.inIncognitoContext);
+const privateContext = Boolean(globalThis.chrome?.extension?.inIncognitoContext);
 const regularFolder = 'url-drawer-data', privateFolder = 'url-drawer-private-data';
 const DATA_FOLDER = privateContext ? privateFolder : regularFolder, MAX_ENTRIES = 2000;
 const EDITS_FILE = 'archive-edits.json';
@@ -20,7 +20,7 @@ const lock = (action, signal) => localLock(()=>privateConfig?.shared ? withRegul
 let privateConfig = null;
 export const libraryConfig = async () => privateContext ? privateConfig : await localConfig('archive-library') || null;
 export async function libraryPermission(config, prompt = false) {
-  if (!config?.handle) throw new Error('아카이브 폴더를 먼저 연결하세요. 확장이 있는 url 폴더를 선택하면 그 안에 저장됩니다.');
+  if (!config?.handle) throw new Error('아카이브 폴더를 먼저 연결하세요. 선택한 폴더 아래에 오프라인 보관본이 저장됩니다.');
   if (await config.handle[prompt ? 'requestPermission' : 'queryPermission']({ mode: 'readwrite' }) !== 'granted') throw new Error('아카이브 폴더 접근 허용이 필요합니다.');
   return config;
 }

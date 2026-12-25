@@ -165,7 +165,21 @@ async function runTransaction(db, mode, callback) {
     },
     syncListing,
     deleteDerived,
-    async fastPage(view, page, folderId, alive) {
+    async fastPage(view, page, folderId, category, alive) {
+      if (category) {
+        const range = folderId ? placeRange(view, folderId) : viewRange(view);
+        const index = folderId ? listings.index('place') : listings.index('viewUpdated');
+        const rows = [];
+        let count = 0;
+        const start = page * PAGE_SIZE;
+        await cursorEach(index.openCursor(range, 'prev'), row => {
+          if (!alive()) return false;
+          if (category === '__none__' ? row.category : row.category !== category) return;
+          if (count >= start && rows.length < PAGE_SIZE) rows.push(publicListing(row));
+          count++;
+        });
+        return alive() ? { rows, count, page } : { aborted: true };
+      }
       const index = folderId ? listings.index('place') : listings.index('viewUpdated');
       const range = folderId ? placeRange(view, folderId) : viewRange(view);
       const count = await req(index.count(range));
@@ -179,7 +193,7 @@ async function runTransaction(db, mode, callback) {
       rows.sort(compareSavedGroups);
       return { rows: rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(publicListing), count: rows.length, page };
     },
-    async searchPage(view, page, q, folderId, alive) {
+    async searchPage(view, page, q, folderId, category, alive) {
       const range = viewRange(view);
       if (view === 'groups') {
         const matched = [];
@@ -199,14 +213,15 @@ async function runTransaction(db, mode, callback) {
       await cursorEach(terms.index('viewUpdated').openCursor(range, 'prev'), term => {
         if (!alive()) return false;
         if (folderId && term.folderId !== folderId) return;
+        if (category && (category === '__none__' ? term.category : term.category !== category)) return;
         if (!term.text.includes(q)) return;
         if (count >= start && rows.length < PAGE_SIZE) rows.push(publicListing(term));
         count++;
       });
       return alive() ? { rows, count, page } : { aborted: true };
     },
-    async bookmarkPage(options, page, q, alive) {
-      const bookmarkFolders = await api.all('folder');
+    async bookmarkPage(options, page, q, category, alive) {
+      const bookmarkFolders = (await api.all('folder')).filter(folder => !folder.deletedAt);
       const recentImport = await api.meta('recentBookmarkImport');
       const folderId = options.folderId || '';
       const folderIds = folderId ? folderScope(bookmarkFolders, folderId) : null;
@@ -222,6 +237,7 @@ async function runTransaction(db, mode, callback) {
       const urls = new Set();
       const accept = row => {
         if (folderIds ? !folderIds.has(row.folderId) : folderId && row.folderId !== folderId) return false;
+        if (category && (category === '__none__' ? row.category : row.category !== category)) return false;
         if (q && !row.text.includes(q)) return false;
         return true;
       };
@@ -233,7 +249,7 @@ async function runTransaction(db, mode, callback) {
           matched.push(term);
         });
       } else {
-        const rows = folderId ? all.filter(accept) : all;
+        const rows = (folderId || category) ? all.filter(accept) : all;
         rows.sort((a, b) => b.updatedAt - a.updatedAt || String(a.id).localeCompare(String(b.id)));
         for (const row of rows) { urls.add(row.key); matched.push(row); }
       }
@@ -244,16 +260,40 @@ async function runTransaction(db, mode, callback) {
         bookmarkSummary: { total: all.length, folders: bookmarkFolders, folderCounts: [...folderCounts], unique: urls.size, recentImport, latestBookmark },
       };
     },
+    async allLinksPage(options, page, q, category, alive) {
+      const folders = (await api.all('folder')).filter(folder => !folder.deletedAt);
+      const folderId = options.folderId || '';
+      const folderIds = folderId ? folderScope(folders, folderId) : null;
+      const source = q
+        ? await req(terms.index('viewUpdated').getAll(viewRange('all-links')))
+        : await req(listings.index('view').getAll('all-links'));
+      if (!alive()) return { aborted: true };
+      const matched = [];
+      for (const row of source) {
+        if (folderIds ? !folderIds.has(row.folderId) : folderId && row.folderId !== folderId) continue;
+        if (category && (category === '__none__' ? row.category : row.category !== category)) continue;
+        if (q && !row.text.includes(q)) continue;
+        matched.push(row);
+      }
+      matched.sort((a, b) => b.updatedAt - a.updatedAt || String(a.id).localeCompare(String(b.id)));
+      return {
+        rows: matched.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(publicListing),
+        count: matched.length,
+        page,
+      };
+    },
     async catalog(options = {}, alive = () => true) {
       const page = Math.max(0, Number(options.page) || 0);
       const view = options.view || 'inbox';
       const q = String(options.q || '').trim().toLocaleLowerCase();
       const folderId = options.folderId || '';
+      const category = typeof options.category === 'string' ? options.category : '';
       if (!alive()) return { aborted: true };
-      if (view === 'saved-bookmarks') return api.bookmarkPage(options, page, q, alive);
-      if (q) return api.searchPage(view, page, q, folderId, alive);
+      if (view === 'saved-bookmarks') return api.bookmarkPage(options, page, q, category, alive);
+      if (view === 'all-links') return api.allLinksPage(options, page, q, category, alive);
+      if (q) return api.searchPage(view, page, q, folderId, category, alive);
       if (view === 'groups') return api.groupPage(page, folderId);
-      return api.fastPage(view, page, folderId, alive);
+      return api.fastPage(view, page, folderId, category, alive);
     },
     scan(visitor, type) {
       return cursorEach(type ? records.index('type').openCursor(type) : records.index('updated').openCursor(null, 'prev'), visitor);
@@ -289,16 +329,17 @@ export async function repairByteCount() {
   });
 }
 export async function backfillListings() {
-  const ready = await transaction('readonly', db => db.meta('listingsReady', false));
+  const ready = await transaction('readonly', async db => Boolean(await db.meta('listingsReady', false)) && (await db.meta('listingsVersion', 0)) >= 2);
   if (ready) return { skipped: true };
   return transaction('readwrite', async db => {
-    if (await db.meta('listingsReady', false)) return { skipped: true };
+    if (Boolean(await db.meta('listingsReady', false)) && (await db.meta('listingsVersion', 0)) >= 2) return { skipped: true };
     let count = 0;
     await db.forEach(async record => {
       await db.syncListing(record);
       if (record.type === 'link' || record.type === 'group') count++;
     });
     await db.setMeta('listingsReady', true);
+    await db.setMeta('listingsVersion', 2);
     return { skipped: false, count };
   });
 }

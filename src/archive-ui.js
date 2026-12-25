@@ -240,7 +240,7 @@ export async function renderArchive(baseWindowId, tabId, autoAnalyze = false, au
       step = 'folder';
       status(folderConfig ? '연결된 폴더에 다시 접근할 수 있도록 허용하세요.' : archiveFolder
         ? '일반 창의 URL 서랍에서 보관 폴더 접근을 허용하면 같은 폴더에 자동으로 저장됩니다. 이후 다시 시도하세요.'
-        : '보관 위치를 선택하세요. 확장이 있는 url 폴더를 선택하면 그 아래에 저장됩니다.');
+        : '보관 위치를 선택하세요. 선택한 폴더 아래에 오프라인 페이지와 리소스가 저장됩니다.');
       update();
       return;
     }

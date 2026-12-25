@@ -9,7 +9,8 @@ export const DUPLICATE_MODES = Object.freeze({
 });
 
 export function duplicateKey(url, mode = 'exact') {
-  const parsed = new URL(url);
+  let parsed;
+  try { parsed = new URL(url); } catch { return String(url || ''); }
   if (mode === 'exact') return parsed.href;
   if (mode === 'ignore-hash') { parsed.hash = ''; return parsed.href; }
   if (mode === 'ignore-search') { parsed.search = ''; return parsed.href; }
@@ -47,6 +48,43 @@ export function moveSelection(length, moving, slot) {
   let insertAt = 0;
   for (let i = 0; i < slot; i++) if (!taken.has(i)) insertAt++;
   return [...rest.slice(0, insertAt), ...ordered, ...rest.slice(insertAt)];
+}
+
+/**
+ * Moves one or more selected indices by a named step (`top`, `up`, `down`, `bottom`)
+ * while preserving the relative order of all selected items.
+ *
+ * @param {number} length
+ * @param {Array<number>} moving
+ * @param {'top' | 'up' | 'down' | 'bottom'} direction
+ * @returns {Array<number>}
+ */
+export function moveSelectionStep(length, moving, direction) {
+  const ordered = [...new Set(moving)].sort((a, b) => a - b);
+  if (!ordered.length || ordered.some(i => !Number.isInteger(i) || i < 0 || i >= length)) {
+    throw new Error('옮길 항목을 다시 선택하세요.');
+  }
+  if (direction === 'top') return moveSelection(length, ordered, 0);
+  if (direction === 'bottom') return moveSelection(length, ordered, length);
+  const result = Array.from({ length }, (_, i) => i);
+  const selected = new Set(ordered);
+  if (direction === 'up') {
+    for (let i = 1; i < length; i++) {
+      if (selected.has(result[i]) && !selected.has(result[i - 1])) {
+        [result[i - 1], result[i]] = [result[i], result[i - 1]];
+      }
+    }
+    return result;
+  }
+  if (direction === 'down') {
+    for (let i = length - 2; i >= 0; i--) {
+      if (selected.has(result[i]) && !selected.has(result[i + 1])) {
+        [result[i + 1], result[i]] = [result[i], result[i + 1]];
+      }
+    }
+    return result;
+  }
+  throw new Error('이동 방향을 선택하세요.');
 }
 
 export function duplicatePlan(tabs, mode, visible = null) {

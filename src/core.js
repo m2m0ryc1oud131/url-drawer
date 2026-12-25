@@ -97,10 +97,12 @@ export function cleanLink(data) {
   const bookmark = isBrowserBookmark(data);
   const tags = (Array.isArray(data.tags) ? data.tags : String(data.tags ?? '').split(',')).map(t => safeText(t.trim(), 30, '태그')).filter(Boolean);
   if (tags.length > 10) throw new Error('태그는 10개까지 지정할 수 있습니다.');
+  const category = data.category ? safeText(String(data.category).replace(/[\r\n\t]+/g, ' ').trim(), 40, '카테고리') : '';
   return {
     url: info.url, key: info.key, title: safeText(data.title || info.host, 200, '제목'), note: safeText(data.note, 10000, '메모'),
     tags: [...new Set(tags)], folderId: String(data.folderId ?? ''), archived: !bookmark && !!data.archived, favorite: !bookmark && !!data.favorite,
     source: safeText(data.source || '직접 입력', 200, '출처'), sourcePath: safeText(data.sourcePath, 1000, '원본 경로'),
+    ...(category ? { category } : {}),
     ...bookmarkDates(data),
     ...(data.bookmarkPlacement === true ? { bookmarkPlacement: true, bookmarkTitle: safeText(data.bookmarkTitle || data.title || info.host, 200, '원본 제목') } : {}),
     ...(data.tabState ? {tabState:cleanTabState(data.tabState)} : {})
@@ -163,7 +165,9 @@ export function cleanTab(data) {
 }
 export function cleanGroup(data) {
   if (!Array.isArray(data.tabs) || !data.tabs.length || data.tabs.length > LIMITS.urls) throw new Error('탭 묶음은 1~1,000개 URL이어야 합니다.');
+  const category = data.category ? safeText(String(data.category).replace(/[\r\n\t]+/g, ' ').trim(), 40, '카테고리') : '';
   return { title: safeText(data.title || `탭 묶음 ${new Date().toLocaleString('ko-KR')}`, 200, '이름'), note: safeText(data.note, 10000, '메모'), tabs: data.tabs.map(cleanTab),
+    ...(category ? { category } : {}),
     ...(data.folderId === undefined ? {} : { folderId: safeText(data.folderId, 100, '폴더 ID') }) };
 }
 export function appendGroupTabs(existing, incoming, dedupe = true) {
@@ -182,7 +186,10 @@ export function groupOrder(tabs, mode) {
   const order=tabs.map((_,index)=>index);
   if(mode==='reverse')return order.reverse();
   if(!['title','site','url'].includes(mode))throw new Error('정렬 방식을 선택하세요.');
-  const value=tab=>mode==='site'?new URL(tab.url).host:mode==='title'?tab.title:tab.url;
+  const value=tab=>{
+    if(mode==='site'){try{return new URL(tab.url).host;}catch{return String(tab.url||'');}}
+    return mode==='title'?tab.title:tab.url;
+  };
   return order.sort((a,b)=>String(value(tabs[a])).localeCompare(String(value(tabs[b])),'ko',{numeric:true,sensitivity:'base'})||a-b);
 }
 export function moveTabOrder(length, from, to) {
@@ -270,16 +277,20 @@ export function matchRecord(record, options) {
   if (options.folderIds ? !options.folderIds.has(record.folderId) : options.folderId && record.folderId !== options.folderId) return false;
   if (view !== 'trash') {
     const bookmark = record.type === 'link' && isBrowserBookmark(record);
-    if (view === 'saved-bookmarks' ? !bookmark : bookmark) return false;
-    if (record.type === 'link') {
-      if (view === 'archive' && !record.archived) return false;
-      if (view === 'inbox' && (record.archived || record.favorite)) return false;
-      if (view === 'favorites' && !record.favorite) return false;
+    if (view === 'all-links') {
+      if (record.type !== 'link') return false;
+    } else {
+      if (view === 'saved-bookmarks' ? !bookmark : bookmark) return false;
+      if (record.type === 'link') {
+        if (view === 'archive' && !record.archived) return false;
+        if (view === 'inbox' && (record.archived || record.favorite)) return false;
+        if (view === 'favorites' && !record.favorite) return false;
+      }
     }
   }
   const q = String(options.q || '').toLocaleLowerCase().trim();
   if (!q) return true;
-  const fields = [record.title, record.url, record.note, record.sourcePath, ...(record.tags || [])];
+  const fields = [record.title, record.url, record.note, record.sourcePath, record.category || '', ...(record.tags || [])];
   if (record.tabs) for (const t of record.tabs) fields.push(t.title, t.url, t.note);
   return fields.join('\n').toLocaleLowerCase().includes(q);
 }

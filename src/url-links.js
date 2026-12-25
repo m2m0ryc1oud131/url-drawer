@@ -4,7 +4,7 @@ import {esc,toast} from './ui.js';
 export function urlLink(url,className=''){
   try{
     const safe=urlInfo(url).url;
-    return `<a class="url-link ${esc(className)}" data-url-link href="${esc(safe)}" target="_blank" rel="noopener noreferrer" title="더블클릭으로 열기 · Enter 또는 Ctrl/⌘+클릭으로도 열 수 있습니다" aria-label="${esc(safe)} · 더블클릭 또는 Enter로 열기">${esc(safe)}</a>`;
+    return `<a class="url-link ${esc(className)}" data-url-link draggable="false" href="${esc(safe)}" target="_blank" rel="noopener noreferrer" title="더블클릭으로 열기 · Enter 또는 Ctrl/⌘+클릭으로도 열 수 있습니다" aria-label="${esc(safe)} · 더블클릭 또는 Enter로 열기">${esc(safe)}</a>`;
   }catch{return `<span class="${esc(className)}">${esc(url||'주소 로딩 중')}</span>`;}
 }
 

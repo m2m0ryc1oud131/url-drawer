@@ -43,31 +43,6 @@
   display: grid; place-items: center; width: 29px; height: 29px;
   background: #116b55; color: white; border-radius: 9px;
 }
-:root[data-season="christmas"] .popup-body {
-  --bg: #fffdfa;
-  --line: #e7ddd1;
-  --accent: #1d6346;
-  --accent-hover: #154e37;
-  --wash: #f3eae0;
-  --soft: #f8f3ec;
-}
-:root[data-season="christmas"] .popup-pin {
-  border-top: 3px solid transparent;
-  border-image: linear-gradient(90deg, #1d6346 0%, #b83232 50%, #c99738 100%) 1 0 0 0;
-}
-:root[data-season="christmas"] .drawer-logo {
-  background: linear-gradient(135deg, #1d6346 0%, #b83232 100%);
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-season="christmas"] .popup-body {
-    --bg: #18201c;
-    --line: #314038;
-    --accent: #2ea367;
-    --accent-hover: #258855;
-    --wash: #22332a;
-    --soft: #1f2a24;
-  }
-}
 .popup-header-actions { gap: 3px; }
 .popup-header button {
   padding: 0 7px; color: var(--muted); background: transparent;
@@ -297,4 +272,59 @@
   .popup-quick-actions { column-gap: 2px; }
   .popup-quick-actions button:nth-child(n+3) { font-size: 10px; }
   .scope-card { font-size: 11px; }
+}
+
+/* Christmas Holiday Theme Remake for Popup */
+html[data-season="christmas"] body.popup-body {
+  --bg: #fffcf8;
+  --paper: #ffffff;
+  --ink: #231d1b;
+  --muted: #70645d;
+  --line: #e8dcd0;
+  --accent: #b52d36;
+  --accent-hover: #941f27;
+  --wash: #fbecef;
+  --soft: #f6efe7;
+}
+html[data-season="christmas"] .popup-pin {
+  border-top: 3px solid transparent;
+  border-image: linear-gradient(90deg, #b52d36 0%, #c69335 50%, #195e42 100%) 1 0 0 0;
+}
+html[data-season="christmas"] .drawer-logo {
+  background: linear-gradient(135deg, #b52d36 0%, #8f1d24 100%);
+  box-shadow: 0 2px 6px rgba(181, 45, 54, .28);
+}
+html[data-season="christmas"] .popup-header .brand::after {
+  content: "🎄";
+  font-size: 14px;
+  line-height: 1;
+}
+html[data-season="christmas"] .popup-body .tone-0,
+html[data-season="christmas"] .popup-body .domain-chip::before { background: #b52d36; }
+html[data-season="christmas"] .popup-body .tone-1,
+html[data-season="christmas"] .popup-body .tone-text-1::before { background: #195e42; }
+html[data-season="christmas"] .popup-body .tone-2,
+html[data-season="christmas"] .popup-body .tone-text-2::before { background: #c69335; }
+html[data-season="christmas"] .popup-body .tone-3,
+html[data-season="christmas"] .popup-body .tone-text-3::before { background: #e3c2c5; }
+html[data-season="christmas"] .popup-body .popup-tab-item { border-bottom-color: #f0e6db; }
+html[data-season="christmas"] .popup-body .tab-duplicate { color: #195e42; }
+html[data-season="christmas"] .popup-body .toast { background: #2c1e20; }
+@media (prefers-color-scheme: dark) {
+  html[data-season="christmas"] body.popup-body {
+    --bg: #181316;
+    --paper: #241d20;
+    --ink: #f5efec;
+    --muted: #b8aaa4;
+    --line: #3b3034;
+    --accent: #e65b65;
+    --accent-hover: #cf454f;
+    --wash: #3a2127;
+    --soft: #2b2226;
+  }
+  html[data-season="christmas"] body.popup-body .primary {
+    background: #c93b46;
+    border-color: #d94d58;
+  }
+  html[data-season="christmas"] .popup-body .tab-duplicate { color: #7cd4a6; }
 }

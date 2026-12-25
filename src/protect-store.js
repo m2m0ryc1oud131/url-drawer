@@ -68,7 +68,10 @@ export async function restoreMany(items) {
       const record = await db.get(item.id);
       if (!record || !['link', 'group'].includes(record.type) || !record.deletedAt) throw new Error('휴지통 항목이 변경되었습니다. 다시 확인해주세요.');
       if (item.rev !== undefined && item.rev !== record.rev) throw new Error('다른 화면에서 수정한 항목이 있습니다. 덮어쓰지 않았습니다.');
-      if (record.folderId && (await db.get(record.folderId))?.type !== 'folder') record.folderId = '';
+      if (record.folderId) {
+        const folder = await db.get(record.folderId);
+        if (folder?.type !== 'folder' || folder.deletedAt) record.folderId = '';
+      }
       record.deletedAt = null; record.rev++; record.updatedAt = now;
       await db.put(record); count++;
     }

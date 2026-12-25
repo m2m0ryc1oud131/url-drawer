@@ -22,7 +22,7 @@ export async function mergeFolders({ items, targetId } = {}) {
   const selected = new Map(items.map(item => [item.id, item.updatedAt]));
   if (selected.size !== items.length || !selected.has(targetId)) throw new Error('남길 폴더를 다시 선택하세요.');
   return transaction('readwrite', async db => {
-    const folders = await db.all('folder');
+    const folders = (await db.all('folder')).filter(folder => !folder.deletedAt);
     const current = new Map(folders.map(folder => [folder.id, folder]));
     for (const [id, updatedAt] of selected) {
       if (!current.has(id) || current.get(id).updatedAt !== updatedAt) throw new Error('선택한 폴더가 변경됐어요. 다시 선택하세요.');

@@ -1,6 +1,7 @@
 import { localConfig, storeLocalConfig } from './local-backup.js';
 import { noteName, folderKey, validateNoteFolder } from './closed-tab-note.js';
-import { rpc, dateText } from './ui.js';
+import { mergeClosedNoteUrlsIntoFolder } from './archive-sync.js';
+import { rpc, dateText, esc, toast } from './ui.js';
 
 export async function mountClosedNote(content, sessionsAllowed) {
   const panel = document.createElement('section');
@@ -60,4 +61,57 @@ export async function mountClosedNote(content, sessionsAllowed) {
   get('retry').onclick = () => perform('retry');
   panel.addEventListener('note-status', event => draw(event.detail));
   draw(await rpc('closedNote',{command:'status'}));
+
+  // Display restored closed-tab URLs imported from backup / cloud sync / migration
+  try {
+    const restored = await rpc('restoredClosedTabs', { command: 'get' });
+    const urls = Array.isArray(restored?.urls) ? restored.urls : [];
+    if (urls.length && content.isConnected) {
+      const box = document.createElement('section');
+      box.className = 'panel closed-note';
+      box.id = 'restored-closed-note';
+      const previewList = urls.slice(0, 15).map(u => `<li><code>${esc(u)}</code></li>`).join('');
+      const moreCount = Math.max(0, urls.length - 15);
+      box.innerHTML = `<h2>백업 · 동기화에서 복원된 닫은 탭 기록 <span class="pill">${urls.length}개</span></h2>
+        <p class="small muted">다른 PC 또는 백업 파일에서 함께 복원된 <code>${noteName}</code> URL 기록입니다.</p>
+        <div class="toolbar">
+          <button type="button" id="restored-closed-merge" class="primary">${noteName}에 병합 저장</button>
+          <button type="button" id="restored-closed-copy">전체 URL 복사</button>
+          <button type="button" id="restored-closed-clear">복원 목록 비우기</button>
+        </div>
+        <ul class="small muted" style="margin-top:10px;padding-left:18px;max-height:180px;overflow:auto">${previewList}${moreCount ? `<li>… 외 ${moreCount.toLocaleString()}개 URL</li>` : ''}</ul>`;
+      panel.after(box);
+
+      box.querySelector('#restored-closed-merge').onclick = async () => {
+        try {
+          if (!folder) {
+            const handle = await window.showDirectoryPicker({ id: 'drawer-note', mode: 'readwrite' });
+            await validateNoteFolder(handle);
+            await storeLocalConfig(folderKey, handle);
+            folder = handle;
+          }
+          const res = await mergeClosedNoteUrlsIntoFolder(urls, { prompt: true, dirHandle: folder });
+          toast(`${noteName}에 새 URL ${res.merged}개를 병합했습니다.`);
+        } catch (error) {
+          if (error.name !== 'AbortError') toast(error.message, true);
+        }
+      };
+      box.querySelector('#restored-closed-copy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(urls.join('\n'));
+          toast(`복원된 닫은 탭 URL ${urls.length}개를 복사했습니다.`);
+        } catch {
+          toast('클립보드 복사에 실패했습니다.', true);
+        }
+      };
+      box.querySelector('#restored-closed-clear').onclick = async () => {
+        if (!confirm('복원된 닫은 탭 임시 목록을 비울까요? 이미 텍스트 파일에 병합한 내용은 유지됩니다.')) return;
+        await rpc('restoredClosedTabs', { command: 'clear' });
+        box.remove();
+        toast('복원된 닫은 탭 목록을 비웠습니다.');
+      };
+    }
+  } catch {
+    /* 복원된 닫은 탭 조회 실패 시 기본 화면만 유지합니다. */
+  }
 }

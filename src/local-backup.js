@@ -1,9 +1,12 @@
 import {LIMITS,validateBackup,bytes} from './core.js';
 import {validateMigration} from './migration.js';
 import {appendVersionList, versionEntry} from './data-protect.js';
+import {isEncryptedVault, validateVaultEnvelope} from './crypto-vault.js';
 async function validateDiskFile(content){
   let data;try{data=JSON.parse(content);}catch{throw new Error('올바른 JSON 파일이 아닙니다.');}
-  if(data?.schemaVersion===2)await validateMigration(content);else validateBackup(content);
+  if(isEncryptedVault(data))validateVaultEnvelope(data);
+  else if(data?.schemaVersion===2)await validateMigration(content);
+  else validateBackup(content);
 }
 let connection;
 const request=req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
@@ -32,11 +35,12 @@ export async function diskPermission(config,prompt=false){
   if(granted!=='granted')throw new Error('연결 폴더 접근 권한이 필요합니다. 폴더 접근 허용을 눌러주세요.');
   return config;
 }
-export async function saveDiskBackup(config,data){
+export async function saveDiskBackup(config,data,{prefix='url-drawer-backup'}={}){
   await diskPermission(config);
   const content=JSON.stringify(data);await validateDiskFile(content);
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
-  const name=`url-drawer-backup-${stamp}-${crypto.randomUUID().slice(0,8)}.json`;
+  const safePrefix=/^url-drawer-(?:backup|vault|transfer)$/.test(prefix)?prefix:'url-drawer-backup';
+  const name=`${safePrefix}-${stamp}-${crypto.randomUUID().slice(0,8)}.json`;
   try{await config.handle.getFileHandle(name);throw new Error('같은 이름의 파일이 있습니다. 다시 저장해주세요.');}catch(error){if(error.name!=='NotFoundError')throw error;}
   const file=await config.handle.getFileHandle(name,{create:true});let stream;
   try{
@@ -57,7 +61,8 @@ export async function saveDiskBackup(config,data){
     }catch(error){
       if(error.name!=='NotFoundError'){saved.warning='버전 목록 파일이 손상되어 갱신하지 않았습니다. 백업 파일은 저장되었습니다.';return saved;}
     }
-    const list=appendVersionList(current, versionEntry({name,bytes:saved.size,at:saved.at,kind:data.kind||'full',integrity:data.integrity||''}));
+    const kind=isEncryptedVault(data)?`encrypted-${data.purpose}`:(data.kind||'full');
+    const list=appendVersionList(current, versionEntry({name,bytes:saved.size,at:saved.at,kind,integrity:data.integrity||data.iv||''}));
     const handle=await config.handle.getFileHandle(indexName,{create:true});
     const indexStream=await handle.createWritable();
     await indexStream.write(JSON.stringify(list));
@@ -65,7 +70,29 @@ export async function saveDiskBackup(config,data){
   }catch{saved.warning='버전 목록을 갱신하지 못했습니다. 백업 파일은 저장되었습니다.';}
   return saved;
 }
-const managedName=name=>name!=='url-drawer-backup-versions.json' && /^url-drawer-(?:backup|recovery|transfer)-[a-z\d_.() -]+\.json$/i.test(name);
+const managedName=name=>name!=='url-drawer-backup-versions.json' && /^url-drawer-(?:backup|recovery|transfer|vault|sync-vault)-[a-z\d_.() -]+\.json$/i.test(name);
+async function overwriteFileBeforeDelete(fileHandle, byteSize){
+  if(typeof fileHandle?.createWritable!=='function'||byteSize<=0)return 0;
+  const chunkMax=65536;
+  for(const pass of ['random','zero']){
+    const stream=await fileHandle.createWritable();
+    try{
+      let remaining=byteSize;
+      while(remaining>0){
+        const len=Math.min(chunkMax,remaining);
+        const buf=new Uint8Array(len);
+        if(pass==='random')crypto.getRandomValues(buf);
+        await stream.write(buf);
+        remaining-=len;
+      }
+      await stream.close();
+    }catch(error){
+      await stream.abort().catch(()=>{});
+      throw error;
+    }
+  }
+  return byteSize;
+}
 async function digest(value){const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 export async function localDeletePlan(config){
   await diskPermission(config);const files=[];let ignored=0,scanned=0;
@@ -81,21 +108,23 @@ export async function localDeletePlan(config){
   }
   return {config,files:files.sort((a,b)=>a.name.localeCompare(b.name)),ignored,expires:Date.now()+300000};
 }
-export async function deleteLocalBackups(plan,consent){
+export async function deleteLocalBackups(plan,consent,{shred=true}={}){
   if(consent.phrase!=='삭제합니다'||consent.agreeTarget!==true||consent.agreePermanent!==true||plan.expires<Date.now())throw new Error('삭제 확인을 다시 진행해주세요.');
   await diskPermission(plan.config);
   // Check the full list again before the first deletion. Never retarget a different folder.
   const now=await localDeletePlan(plan.config);
   if(JSON.stringify(now.files)!==JSON.stringify(plan.files))throw new Error('확인 후 로컬 파일이 바뀌었습니다. 삭제 대상을 다시 확인해주세요.');
-  let deleted=0;
+  let deleted=0, shreddedBytes=0;
   for(const item of plan.files){
     try{
-      const file=await(await plan.config.handle.getFileHandle(item.name)).getFile();
+      const fileHandle=await plan.config.handle.getFileHandle(item.name);
+      const file=await fileHandle.getFile();
       if(file.size!==item.size||file.lastModified!==item.modified||await digest(await file.text())!==item.hash)throw new Error('확인 후 파일이 변경되었습니다.');
+      if(shred)shreddedBytes+=await overwriteFileBeforeDelete(fileHandle,file.size);
       await plan.config.handle.removeEntry(item.name,{recursive:false});deleted++;
-    }catch(error){throw new Error(`${deleted}개 삭제 후 중단했습니다. 남은 파일은 유지됩니다. ${error.message}`);}
+    }catch(error){throw new Error(`${deleted}개 파쇄 후 중단했습니다. 남은 파일은 유지됩니다. ${error.message}`);}
   }
   const current=await diskConfig();
   if(current?.handle && await current.handle.isSameEntry(plan.config.handle) && plan.files.some(file=>file.name===current.lastFile))await vault('readwrite',store=>request(store.put({...current,lastSaved:null,lastFile:null},'disk')));
-  return {deleted};
+  return {deleted,shreddedBytes};
 }

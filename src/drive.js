@@ -8,16 +8,16 @@ export const maxBytes=5_000_000;
 const backupPattern=/^url-drawer-\d{4}-\d\d-\d\dT[\d-]+Z\.json$/;
 const idPattern=/^[\w-]{1,200}$/;
 
-export async function cloudSnapshot(records) {
+export async function cloudSnapshot(records, { extras = null } = {}) {
   const active=records.filter(r=>!r.deletedAt);
   if(!active.length)throw Error('백업할 저장 항목이 없습니다.');
   // Rebuild only fields supported by the importer. Do not transmit internal metadata.
   const clean=validateBackup(JSON.stringify({app:'url-drawer',schemaVersion:1,records:active}));
-  const snapshot=await sealBackup(clean);
+  const snapshot=await sealBackup(clean, extras ? { extras } : undefined);
   const text=JSON.stringify(snapshot);
   const size=new TextEncoder().encode(text).length;
   if(size>maxBytes)throw Error('Drive 백업은 5 MB까지 지원합니다. 전체 JSON을 로컬에 저장하세요.');
-  return {text,size,count:clean.length};
+  return {text,size,count:clean.length,hasExtras:Boolean(snapshot.extras)};
 }
 
 export async function verifyCloudText(text) {

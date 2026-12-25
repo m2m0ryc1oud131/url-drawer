@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groupTabIndices, tabDropOrder } from '../src/core.js';
-import { duplicateKey, duplicatePlan, filterNewTabs, mergeGroupTabs, moveSelection, selectIndices } from '../src/group-edit.js';
+import { duplicateKey, duplicatePlan, filterNewTabs, mergeGroupTabs, moveSelection, moveSelectionStep, selectIndices } from '../src/group-edit.js';
 
 const tabs = [
   { url: 'https://example.com/a?x=1#top', title: 'A' },
@@ -31,6 +31,19 @@ test('moving several tabs keeps their order and matches a single drag', () => {
   assert.deepEqual(moveSelection(4, [1], 1), [0, 1, 2, 3]);
   assert.deepEqual(moveSelection(5, [0, 2], 5), [1, 3, 4, 0, 2]);
   assert.deepEqual(moveSelection(5, [1, 3], 0), [1, 3, 0, 2, 4]);
+});
+
+test('moveSelectionStep moves multiple selected items together for top, up, down, and bottom', () => {
+  assert.deepEqual(moveSelectionStep(5, [2, 4], 'top'), [2, 4, 0, 1, 3]);
+  assert.deepEqual(moveSelectionStep(5, [0, 2], 'bottom'), [1, 3, 4, 0, 2]);
+  assert.deepEqual(moveSelectionStep(5, [2, 3], 'up'), [0, 2, 3, 1, 4]);
+  assert.deepEqual(moveSelectionStep(5, [2, 4], 'up'), [0, 2, 1, 4, 3]);
+  assert.deepEqual(moveSelectionStep(5, [0, 1], 'up'), [0, 1, 2, 3, 4]);
+  assert.deepEqual(moveSelectionStep(5, [0, 2], 'up'), [0, 2, 1, 3, 4]);
+  assert.deepEqual(moveSelectionStep(5, [1, 2], 'down'), [0, 3, 1, 2, 4]);
+  assert.deepEqual(moveSelectionStep(5, [0, 2], 'down'), [1, 0, 3, 2, 4]);
+  assert.deepEqual(moveSelectionStep(5, [3, 4], 'down'), [0, 1, 2, 3, 4]);
+  assert.deepEqual(moveSelectionStep(5, [2, 4], 'down'), [0, 1, 3, 2, 4]);
 });
 
 test('duplicate rules do not rewrite stored URLs', () => {

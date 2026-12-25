@@ -4,6 +4,7 @@ import { buildListingIndex, queryPrepared } from '../src/listing.js';
 import { backfillListings, queryCatalog, transaction } from '../src/database.js';
 import { ancestorIds, folderWindow, visibleFolderRows } from '../src/folder-window.js';
 import { catalogCacheKey, createPageCache } from '../src/page-cache.js';
+import { restoreMany } from '../src/protect-store.js';
 import { installFakeIndexedDB } from './fake-indexeddb.js';
 import { legacyCatalog } from './legacy-catalog.js';
 
@@ -112,4 +113,37 @@ test('폴더 창은 화면에 보이는 행만 고르고 접힌 가지는 숨긴
   assert.equal(cache.size, 2);
   assert.equal(cache.get('a'), undefined);
   assert.equal(cache.get('b'), 2);
+});
+
+test('all-links 검색·카테고리 교차 페이지 필터·삭제 폴더 링크 복원이 정상 동작한다', async () => {
+  await transaction('readwrite', async db => {
+    await db.put({ id: 'cat-folder', type: 'folder', title: '개발폴더', parentId: '', updatedAt: 3000 });
+    await db.put({ id: 'dead-folder', type: 'folder', title: '삭제폴더', parentId: '', updatedAt: 3001, deletedAt: 3001 });
+    await db.put(link('cat-dev-1', { updatedAt: 3100, title: '알고리즘 노트', category: '개발', folderId: 'cat-folder' }));
+    await db.put(link('cat-none-1', { updatedAt: 3101, title: '알고리즘 미분류', category: '', folderId: 'cat-folder' }));
+    await db.put(link('trashed-ghost', { updatedAt: 3102, title: '복원대상', folderId: 'dead-folder', deletedAt: 3102 }));
+  });
+
+  // 1. all-links 검색이 terms.index('viewUpdated')로 오류 없이 동작해야 함
+  const searchRes = await queryCatalog({ view: 'all-links', page: 0, q: '알고리즘' });
+  assert.equal(searchRes.count, 2);
+  assert.deepEqual(searchRes.rows.map(r => r.id).sort(), ['cat-dev-1', 'cat-none-1']);
+
+  // 2. 카테고리 필터 및 미분류(__none__) 필터 + 캐시 키 구분
+  const devOnly = await queryCatalog({ view: 'all-links', page: 0, q: '알고리즘', category: '개발' });
+  assert.equal(devOnly.count, 1);
+  assert.equal(devOnly.rows[0].id, 'cat-dev-1');
+  const uncategorized = await queryCatalog({ view: 'all-links', page: 0, q: '알고리즘', category: '__none__' });
+  assert.equal(uncategorized.count, 1);
+  assert.equal(uncategorized.rows[0].id, 'cat-none-1');
+  assert.notEqual(
+    catalogCacheKey({ view: 'all-links', page: 0, q: '', folderId: '', category: '개발' }),
+    catalogCacheKey({ view: 'all-links', page: 0, q: '', folderId: '', category: '' }),
+  );
+
+  // 3. 삭제된(휴지통) 폴더에 속했던 링크를 복원하면 유령 폴더 ID를 비우고 미분류로 복원
+  await restoreMany([{ id: 'trashed-ghost', rev: 1 }]);
+  const restoredLink = await transaction('readonly', db => db.get('trashed-ghost'));
+  assert.equal(restoredLink.deletedAt, null);
+  assert.equal(restoredLink.folderId, '');
 });

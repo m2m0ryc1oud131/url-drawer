@@ -11,8 +11,8 @@ export async function editArchivePasswords(config, entries, initialId = '') {
     '<h2 id="archive-password-title">보관본 비밀번호 관리</h2>',
     '<form data-unlock><fieldset>',
     '<label>마스터 비밀번호<input name="master" type="password" maxlength="512" autocomplete="off" required autofocus></label>',
-    exists ? '' : '<label>마스터 비밀번호 확인<input name="confirm" type="password" minlength="12" maxlength="512" autocomplete="off" required></label>',
-    exists ? '' : '<p class="small muted">이 보관 폴더에 사용할 마스터 비밀번호를 12자 이상으로 정하세요.</p>',
+    exists ? '' : '<label>마스터 비밀번호 확인<input name="confirm" type="password" minlength="1" maxlength="512" autocomplete="off" required></label>',
+    exists ? '' : '<p class="small muted">이 보관 폴더에 사용할 마스터 비밀번호를 자유롭게 정하세요 (길이 제한 없음).</p>',
     '<button type="submit" class="primary">' + (exists ? '잠금 해제' : '비밀번호 금고 만들기') + '</button>',
     '</fieldset></form>',
     '<div class="archive-vault-layout" data-vault hidden>',
@@ -44,7 +44,7 @@ export async function editArchivePasswords(config, entries, initialId = '') {
     archive.add(option);
   }
   scope.value = available.has(initialId) ? initialId : '';
-  if (!exists) master.minLength = 12;
+  if (!exists) master.minLength = 1;
   let vault, values = {}, rows = [], editing = null, shown = increment, busy = false, changed = false;
   const message = (text, error = false) => { feedback.textContent = text; feedback.classList.toggle('error-text', error); };
   const hideSecret = () => { secret.type = 'password'; reveal.setAttribute('aria-pressed','false'); reveal.textContent = '보기'; };
