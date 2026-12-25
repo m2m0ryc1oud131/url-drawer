@@ -22,7 +22,7 @@ URL 서랍을 사용해 주셔서 감사합니다.
 
 ## 코드 기여(Pull Request) 정책
 
-URL 서랍은 **공개 소스이지만 외부 코드 Pull Request(PR)는 머지하지 않는 정책(Open-source, Closed-contribution)**으로 운영합니다.
+URL 서랍은 **공개 소스이지만 외부 코드 Pull Request(PR)는 머지하지 않는 정책**(Open-source, Closed-contribution)으로 운영합니다.
 
 - 프로젝트의 코드 소유권, 라이선스 관리 및 유지보수 일관성을 단순하게 유지하기 위해 외부에서 작성된 코드 변경(PR)은 직접 받지 않습니다.
 - Discord로 보내 주신 버그 제보, 개선 아이디어, 사용 피드백은 메인테이너가 검토한 뒤 직접 구현하여 반영합니다.

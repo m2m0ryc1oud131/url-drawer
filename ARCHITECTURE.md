@@ -7,34 +7,31 @@ URL 서랍은 **외부 런타임 의존성 0개(Zero Runtime Dependencies)**, **
 ## 1. 전체 계층 구조
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│ Extension UI Pages (strict MV3 CSP: script-src 'self')          │
-│  ├─ popup.html / popup.js / popup-tabs.js  (빠른 저장·열린 탭)   │
-│  ├─ manager.html / manager.js              (링크 서랍·탭 묶음·스마트 입력)│
-│  │   ├─ settings-ui.js      (외관·시즌 테마·시작 동작·우클릭 메뉴)        │
-│  │   ├─ backup-ui.js        (AES-256 암호화 백업·복원·로컬 예약)          │
-│  │   ├─ sync-hub-ui.js      (클라우드 폴더 암호화 동기화·Drive·중복 정리) │
-│  │   ├─ migration-hub-ui.js (암호화 PC 이전·북마크·아카이브 이동)         │
-│  │   ├─ permissions-ui.js   (브라우저 선택 권한·로컬 폴더 핸들 관리)      │
-│  │   ├─ shred-ui.js         (2-Pass 논리적 파일 파쇄·DB 초기화)          │
-│  │   ├─ about-ui.js         (버전·개발자·약관·커뮤니티·후원·단축키)       │
-│  │   ├─ archive-ui.js / archive-library-ui.js (페이지 보관)               │
-│  │   └─ season-theme.js     (날짜 자동 전환·자정 복구·접근성 눈)          │
-│  └─ archive-viewer.html / archive-viewer.js (오프라인 샌드박스)   │
-├─────────────────────────────────────────────────────────────────┤
-│ Message Passing Boundary (sender.id + sender.url origin 검증)   │
-├─────────────────────────────────────────────────────────────────┤
-│ Service Worker (background.js — type: module)                   │
-│  ├─ core.js / listing.js / page-cache.js (스키마·URL 정규화)     │
-│  ├─ database.js / protect-store.js       (IndexedDB 트랜잭션)    │
-│  ├─ data-protect.js / migration.js       (SHA-256 무결성 봉인)   │
-│  ├─ drive.js / drive-sync.js             (선택형 추가 동기화)    │
-│  └─ private-drawer-bridge.js             (시크릿/일반 프로필 격리)│
-└─────────────────────────────────────────────────────────────────┘
-         │                                     │
-         ▼                                     ▼
-  IndexedDB & chrome.storage.local     File System Access API
-  (브라우저 프로필 내부 저장)            (사용자 승인 로컬 폴더)
+[1] Extension UI Pages (strict MV3 CSP: script-src 'self')
+ ├─ popup.html / popup.js / popup-tabs.js        — 빠른 저장 · 열린 탭 현황
+ ├─ manager.html / manager.js                    — 링크 서랍 · 탭 묶음 · 스마트 입력
+ │   ├─ secret-vault-ui.js / secret-vault.js     — AES-256-GCM 보안 폴더
+ │   ├─ settings-ui.js                           — 외관 · 시즌 테마 · 시작 동작 · 우클릭 메뉴
+ │   ├─ backup-ui.js / full-snapshot.js          — 9대 영역 종합 암호화 백업 · 복원 · 로컬 예약
+ │   ├─ sync-hub-ui.js / cloud-folder-sync.js    — 클라우드 폴더 암호화 동기화 · Drive · 중복 정리
+ │   ├─ migration-hub-ui.js / migration-ui.js    — 암호화 PC 이전 · 북마크 · 아카이브 이동
+ │   ├─ permissions-ui.js                        — 브라우저 선택 권한 · 로컬 폴더 핸들 관리
+ │   ├─ shred-ui.js                              — 2-Pass 논리적 파일 파쇄 · DB 초기화
+ │   ├─ about-ui.js                              — 버전 · 개발자 · 약관 · 커뮤니티 · 후원 · 단축키
+ │   ├─ archive-ui.js / archive-library-ui.js    — 오프라인 페이지 보관함
+ │   └─ season-theme.js                          — 날짜 자동 전환 · 자정 복구 · 접근성 눈 효과
+ └─ archive-viewer.html / archive-viewer.js      — 스크립트 차단 오프라인 샌드박스 뷰어
+         │
+         ▼  Message Passing Boundary (sender.id + sender.url origin 검증)
+[2] Service Worker (background.js — type: module)
+ ├─ core.js / listing.js / page-cache.js         — 스키마 · URL 정규화 · 카테고리/검색 색인
+ ├─ database.js / protect-store.js               — IndexedDB 원자적 트랜잭션 · Undo 스택
+ ├─ data-protect.js / migration.js               — SHA-256 무결성 봉인 · PC 이전 검증
+ ├─ drive.js / drive-sync.js                     — 선택형 Google Drive 추가 동기화
+ └─ private-drawer-bridge.js                     — 시크릿/일반 프로필 격리 브리지
+         │
+         ├──▶ IndexedDB & chrome.storage.local   (브라우저 프로필 내부 저장)
+         └──▶ File System Access API             (사용자 승인 로컬 폴더)
 ```
 
 ---

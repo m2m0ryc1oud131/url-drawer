@@ -5,7 +5,7 @@
 ![Zero Runtime Dependencies](https://img.shields.io/badge/runtime%20deps-0-195e42)
 ![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue)
 
-Chrome에서 열린 탭 묶음, 링크, 마크다운 메모, 오프라인 웹페이지 아카이브를 **로컬 우선(Local-First)**으로 보관·복원하는 오픈소스 확장 프로그램입니다.
+Chrome에서 열린 탭 묶음, 링크, 마크다운 메모, 오프라인 웹페이지 아카이브를 **로컬 우선(Local-First)** 방식으로 보관·복원하는 오픈소스 확장 프로그램입니다.
 
 - **외부 개발자 서버 없음**: 광고, 추적, 분석 SDK를 일절 사용하지 않습니다.
 - **런타임 외부 패키지 0개**: Vanilla ES Modules와 브라우저 표준 API(IndexedDB, File System Access API, Web Crypto)만으로 동작해 공급망 위험을 최소화했습니다.
