@@ -46,8 +46,8 @@ export async function saveAllTabsFolder({ folders, baseWindowId }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'folder-dialog';
   dialog.innerHTML = `<form>
-    <h2>모든 창의 탭을 폴더로 보관</h2>
-    <p>열려 있는 일반 창의 웹(HTTP/HTTPS) 탭을 모두 저장합니다. 원래 탭은 닫히지 않으며 같은 주소도 각각 보관합니다.</p>
+    <h2>전체 창 탭을 폴더로 저장</h2>
+    <p>열려 있는 전체 일반 창의 웹(HTTP/HTTPS) 탭을 모두 저장합니다. 원래 탭은 닫히지 않으며 같은 주소도 각각 보관합니다.</p>
     <label>저장할 폴더
       <select id="tabs-folder-choice">
         <option value="">새 폴더 만들기</option>
@@ -65,7 +65,7 @@ export async function saveAllTabsFolder({ folders, baseWindowId }) {
   </form>`;
 
   document.body.append(dialog);
-  $('#tabs-folder-title', dialog).value = `전체 탭 · ${new Date().toLocaleString('ko-KR')}`;
+  $('#tabs-folder-title', dialog).value = `전체 창 탭 · ${new Date().toLocaleString('ko-KR')}`;
 
   return new Promise(resolve => {
     let result = null;

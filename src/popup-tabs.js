@@ -34,16 +34,16 @@ export function mountTabOverview(baseWindowId) {
     $('#all-tab-count').textContent = snapshot.all.total.toLocaleString();
     $('#all-window-count').textContent = `${snapshot.all.windows}개 창의 열린 탭`;
     $('#scope-all').title = `${snapshot.all.windows}개 창 · 열린 탭 ${snapshot.all.total}개`;
-    $('#scope-all > span').textContent = (privateContext ? '시크릿 창' : '전체 창') + (snapshot.all.windows > 1 ? ` (${snapshot.all.windows})` : '');
+    $('#scope-all > span').textContent = (privateContext ? '시크릿 전체 창' : '전체 창') + (snapshot.all.windows > 1 ? ` (${snapshot.all.windows})` : '');
     for (const button of section.querySelectorAll('[data-scope]')) { const selected = button.dataset.scope === scope; button.classList.toggle('selected', selected); button.setAttribute('aria-pressed', String(selected)); }
     $('#web-tab-count').textContent = stats.web;
     $('#unique-tab-count').textContent = stats.unique;
     $('#duplicate-tab-count').textContent = stats.duplicates;
     $('#other-tab-count').textContent = stats.other;
-    $('#copy').title = scope === 'all' ? '모든 창 URL 복사' : '현재 창 URL 복사';
-    $('#copy span').textContent = scope === 'all' ? '전체 URL 복사' : 'URL 복사';
+    $('#copy').title = scope === 'all' ? '전체 창 URL 복사' : '현재 창 URL 복사';
+    $('#copy span').textContent = scope === 'all' ? '전체 창 복사' : '현재 창 복사';
     $('#copy').disabled = stats.web === 0;
-    const scopeLabel = scope === 'current' ? '현재 창' : privateContext ? '모든 시크릿 창' : '모든 일반 창';
+    const scopeLabel = scope === 'current' ? '현재 창' : privateContext ? '시크릿 전체 창' : '전체 창';
     $('#copy').setAttribute('aria-label', `${scopeLabel}의 웹 URL ${stats.web}개 복사. 내부·기타 ${stats.other}개 제외`);
     const chart = $('#domain-chart');
     if (stats.domains.length) {

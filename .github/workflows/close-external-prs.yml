@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   close-external-pr:
-    if: github.event.pull_request.user.login != github.repository_owner
+    if: github.event.pull_request.user.login != github.repository_owner && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Comment and close external pull request
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           script: |
             const { owner, repo } = context.repo;

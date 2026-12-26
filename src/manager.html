@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>URL 서랍</title><script src="manager-first-click.js"></script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css"><link rel="stylesheet" href="manager.css"><script src="manager.js" type="module"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>URL 서랍</title><script src="manager-first-click.js"></script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css"><link rel="stylesheet" href="manager.css"><link rel="stylesheet" href="theme.css"><script src="manager.js" type="module"></script></head>
 <body class="manager-app">
   <div class="app-shell">
     <aside class="sidebar">
@@ -33,6 +33,8 @@
       <div class="sidebar-bottom">
         <div class="nav-caption" style="margin-top:0">시스템 · 데이터 보안</div>
         <button class="nav-item" data-view="settings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M12 9a3 3 0 1 0 .1 0M12 1v2m0 18v2M1 12h2m18 0h2"/></svg>설정</button>
+        <button class="nav-item" data-view="theme"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h4.5A4.5 4.5 0 0 0 12 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>테마</button>
+        <button class="nav-item" data-view="language"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>언어</button>
         <button class="nav-item" data-view="opening"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>탭 열기 설정</button>
         <button class="nav-item" data-view="backup"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>백업</button>
         <button class="nav-item" data-view="sync"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.3M3 12a9 9 0 0 1 15.5-6.3M18 3v4h-4M6 21v-4h4"/></svg>동기화</button>
@@ -44,7 +46,7 @@
       </div>
     </aside>
     <div class="workspace">
-      <header class="topbar"><span class="eyebrow">빠른 작업</span><div class="topbar-actions"><button id="save-current-group" data-action="group-save-current" class="primary">현재 창 탭 묶음 저장</button><button id="save-all-folder">전체 탭을 폴더로 저장</button><button id="copy-all">현재 창 URL 복사</button><button id="checkpoint">전체 창 복구본 저장</button></div></header>
+      <header class="topbar"><span class="eyebrow">빠른 작업</span><div class="topbar-actions"><button id="save-current-group" data-action="group-save-current" class="primary" title="현재 창에 열린 모든 웹 탭을 새 탭 묶음으로 저장">현재 창 탭 묶음 저장</button><button id="save-all-folder" title="열려 있는 전체 창의 웹 탭을 새 폴더에 링크로 저장">전체 창 폴더 저장</button><button id="copy-all" title="현재 창에 열린 웹 탭의 URL을 모두 복사">현재 창 URL 복사</button><button id="checkpoint" title="열려 있는 전체 창의 탭을 복구본으로 저장">전체 창 복구본 저장</button></div></header>
       <main>
         <div id="offer" hidden></div>
         <div class="page-heading"><div><div id="page-kicker" class="eyebrow">QUICK INPUT</div><h1 id="page-title">빠른 입력 · 열기</h1><p id="page-description">단일 주소든 여러 줄의 URL이든 한 창에서 바로 저장하고 열 수 있습니다.</p></div><button type="button" id="archive-switch" class="primary" hidden></button><button class="new-url-group" data-action="group-new" hidden>＋ URL로 새 묶음 만들기</button><button id="add-link" hidden>+ URL 추가</button></div>

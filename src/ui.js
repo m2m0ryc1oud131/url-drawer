@@ -1,12 +1,13 @@
 import { folderHierarchy, OPEN_TARGETS } from './core.js';
-import { installSeasonTheme } from './season-theme.js';
+import { installTheme } from './theme.js';
+import { getLocale, installI18n, translateText } from './i18n.js';
 
 export { SEASON_THEME_STORAGE_KEY, SEASON_THEME_MODE_KEY, activeSeasonTheme, msUntilNextLocalDay, resolveSeasonThemeMode } from './season-theme.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const dateText = value => new Date(value).toLocaleString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-export const bookmarkDateText = value => new Date(value).toLocaleString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+export const dateText = value => new Date(value).toLocaleString(getLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+export const bookmarkDateText = value => new Date(value).toLocaleString(getLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 export const sizeText = value => value >= 1048576 ? `${(value / 1048576).toFixed(1)} MB` : `${Math.ceil(value / 1024)} KB`;
 export function openTargetOptions(selected, defaultTarget) {
   const options = Object.entries(OPEN_TARGETS);
@@ -20,7 +21,7 @@ export async function rpc(action, data = {}) {
 }
 let toastTimer;
 export function toast(message, error = false) {
-  const box = $('#toast'); box.textContent = message; box.className = `toast visible${error ? ' error' : ''}`;
+  const box = $('#toast'); box.textContent = translateText(String(message ?? '')); box.className = `toast visible${error ? ' error' : ''}`;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { box.className = 'toast'; }, error ? 8000 : 4500);
 }
 export async function copyToClipboard(text, label = '') {
@@ -56,7 +57,8 @@ export function pagination(page, total, previous, next, size = 50) {
   return `<div class="pagination"><button type="button" data-action="${previous}" ${page === 0 ? 'disabled' : ''}>← 이전</button><span class="sr-only" aria-live="polite">${page + 1} / ${pages}</span>${pages > 1 ? pageJump(page, pages) : '<small>1 / 1</small>'}<button type="button" data-action="${next}" ${page + 1 >= pages ? 'disabled' : ''}>다음 →</button></div>`;
 }
 export function initializeDialogs() {
-  installSeasonTheme();
+  installTheme();
+  installI18n();
   document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
   window.addEventListener('pagehide', () => clearTimeout(toastTimer), { once: true });
 }

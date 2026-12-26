@@ -1,3 +1,5 @@
+import { MENU_TITLES_EN } from './i18n-en.js';
+
 // Portable preferences only: no script, URL or arbitrary command can be configured.
 export const MENU_DEFAULTS = Object.freeze([
   Object.freeze({ id: 'archive', title: '현재 탭을 파일로 아카이빙…', enabled: true }),
@@ -21,8 +23,11 @@ export function menuSettings(value) {
 }
 export const menuId = id => `url-drawer-${id}`;
 
-export async function installContextMenus(config) {
+export async function installContextMenus(config, lang = 'ko') {
   const entries = menuSettings(config).filter(item => item.enabled);
+  const defaultsById = new Map(MENU_DEFAULTS.map(item => [item.id, item.title]));
+  const isEn = lang === 'en';
+  const prefix = isEn ? 'URL Drawer · ' : 'URL 서랍 · ';
   const invoke = fn => new Promise((resolve, reject) => fn(() => {
     const error = chrome.runtime.lastError;
     error ? reject(new Error(error.message)) : resolve();
@@ -30,7 +35,10 @@ export async function installContextMenus(config) {
   await invoke(done => chrome.contextMenus.removeAll(done));
   const contexts = ['page', 'frame', 'selection', 'link', 'editable', 'image', 'video', 'audio', 'action'];
   for (const item of entries) {
-    const properties = { id: menuId(item.id), title: `URL 서랍 · ${item.title}`, contexts,
+    const displayTitle = isEn && item.title === defaultsById.get(item.id) && MENU_TITLES_EN[item.id]
+      ? MENU_TITLES_EN[item.id]
+      : item.title;
+    const properties = { id: menuId(item.id), title: `${prefix}${displayTitle}`, contexts,
       documentUrlPatterns: ['http://*/*', 'https://*/*'] };
     // Recent browsers may expose tab-strip menus. Older Chrome versions reject 'tab'.
     try { await invoke(done => chrome.contextMenus.create({ ...properties, contexts: [...contexts, 'tab'] }, done)); }

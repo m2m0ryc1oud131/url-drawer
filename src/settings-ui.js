@@ -1,11 +1,14 @@
 /**
  * @fileoverview Settings view module.
- * Focuses exclusively on appearance, startup/recovery preferences, storage usage,
- * and right-click context menu customization. Backup/sync lives in `backup-ui.js`.
+ * Focuses exclusively on startup/recovery preferences, storage usage,
+ * right-click context menu customization, and quick entry into the Theme Studio.
+ * Backup/sync lives in `backup-ui.js` and full appearance lives in `theme-ui.js`.
  */
 
-import { $, esc, sizeText, toast } from './ui.js';
-import { activeSeasonTheme, readSeasonThemeMode, writeSeasonThemeMode } from './season-theme.js';
+import { $, esc, sizeText } from './ui.js';
+import { activeSeasonTheme, readSeasonThemeMode } from './season-theme.js';
+import { THEME_PRESETS, readThemePrefs, resolveColorScheme } from './theme.js';
+import { readLanguagePref, resolveLanguage } from './i18n.js';
 import { mountContextMenuSettings } from './context-menu-ui.js';
 
 /**
@@ -40,29 +43,37 @@ function switchRow(key, title, detail, checked) {
 export async function renderSettingsView(container, initState) {
   const config = initState.settings;
   const usedRatio = initState.limit ? Math.min(100, Math.round((initState.used / initState.limit) * 100)) : 0;
-  const currentMode = await readSeasonThemeMode();
-  const seasonActive = activeSeasonTheme(new Date(), currentMode) === 'christmas';
-
-  const modeOption = (value, label) => `<button type="button" class="segment-btn${currentMode === value ? ' active' : ''}"
-    data-season-mode="${value}" aria-pressed="${currentMode === value}">${esc(label)}</button>`;
+  const [themePrefs, currentSeasonMode, languagePref] = await Promise.all([readThemePrefs(), readSeasonThemeMode(), readLanguagePref()]);
+  const activeLang = resolveLanguage(languagePref, globalThis.navigator?.language || 'ko');
+  const langLabel = activeLang === 'en' ? 'English' : '한국어';
+  const seasonActive = activeSeasonTheme(new Date(), currentSeasonMode) === 'christmas';
+  const presetName = THEME_PRESETS.find(p => p.id === themePrefs.preset)?.name || '포레스트 에메랄드';
+  const darkNow = resolveColorScheme(themePrefs.colorScheme, Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches)) === 'dark';
+  const summaryTitle = seasonActive
+    ? '🎄 크리스마스 축제 테마 적용 중'
+    : `${presetName}${themePrefs.customAccent ? ` · 커스텀 ${themePrefs.customAccent.toUpperCase()}` : ''}`;
+  const densityLabel = themePrefs.density === 'compact' ? '조밀' : themePrefs.density === 'comfortable' ? '여유' : '기본';
+  const fontLabel = themePrefs.fontSize === 'small' ? '작게' : themePrefs.fontSize === 'large' ? '크게' : '기본';
 
   container.innerHTML = `<div class="settings-grid">
     <div class="settings-col settings-col-left">
       <section class="panel settings-card">
         <div class="card-head">
           <div>
-            <span class="card-kicker">APPEARANCE</span>
-            <h2>외관 및 시즌 테마</h2>
+            <span class="card-kicker">THEME STUDIO</span>
+            <h2>테마 · 화면 꾸미기</h2>
           </div>
-          <span id="season-status-pill" class="pill${seasonActive ? ' pill-holiday' : ''}">
-            ${seasonActive ? '🎄 크리스마스 적용 중' : '기본 테마'}
-          </span>
+          <span class="pill${seasonActive ? ' pill-holiday' : ''}">${darkNow ? '🌙 다크' : '☀️ 라이트'}</span>
         </div>
-        <p class="small muted">12월 24~25일에 크리스마스 축제 테마와 은은한 눈 효과를 적용하고, 12월 26일 00:00에 원래 테마로 자동 복구합니다. OS의 동작 줄이기 설정을 존중합니다.</p>
-        <div class="segmented-control" role="group" aria-label="시즌 테마 모드 선택">
-          ${modeOption('auto', '자동 (12/24~25)')}
-          ${modeOption('christmas', '항상 켜기 (미리보기)')}
-          ${modeOption('off', '끄기')}
+        <div class="settings-theme-preview">
+          <div>
+            <strong>${esc(summaryTitle)}</strong>
+            <span>글자 ${esc(fontLabel)} · 밀도 ${esc(densityLabel)} · 컬러 프리셋 8종, 커스텀 강조색, 배경 효과 지원</span>
+          </div>
+          <div class="toolbar">
+            <button type="button" data-action="go-theme" class="primary">🎨 테마 탭 열기 →</button>
+            <button type="button" data-action="go-language" data-no-i18n>🌐 ${activeLang === 'en' ? 'Language' : '언어'} · ${esc(langLabel)}</button>
+          </div>
         </div>
       </section>
 
@@ -124,34 +135,4 @@ export async function renderSettingsView(container, initState) {
       <a class="button-link" href="privacy.html" target="_blank" rel="noopener noreferrer">개인정보와 보관 안내</a>
     </div>`;
   rightCol.append(storageTip);
-
-  const modeGroup = $('.segmented-control', container);
-  const statusPill = $('#season-status-pill', container);
-  const modeMessages = {
-    auto: '크리스마스 시즌 테마 자동 적용(12/24~25, 26일 복구)으로 설정했습니다.',
-    christmas: '크리스마스 축제 테마 미리보기를 켰습니다.',
-    off: '시즌 테마를 끄고 기본 테마로 전환했습니다.',
-  };
-
-  modeGroup?.addEventListener('click', async event => {
-    const button = event.target.closest('[data-season-mode]');
-    if (!button) return;
-    const nextMode = button.dataset.seasonMode;
-    try {
-      await writeSeasonThemeMode(nextMode);
-      for (const el of modeGroup.querySelectorAll('[data-season-mode]')) {
-        const selected = el.dataset.seasonMode === nextMode;
-        el.classList.toggle('active', selected);
-        el.setAttribute('aria-pressed', String(selected));
-      }
-      const isHoliday = activeSeasonTheme(new Date(), nextMode) === 'christmas';
-      if (statusPill) {
-        statusPill.textContent = isHoliday ? '🎄 크리스마스 적용 중' : '기본 테마';
-        statusPill.classList.toggle('pill-holiday', isHoliday);
-      }
-      toast(modeMessages[nextMode] || '테마 설정을 저장했습니다.');
-    } catch (error) {
-      toast(error.message, true);
-    }
-  });
 }

@@ -56,7 +56,7 @@ async function saveCheckpoint() {
     $('#checkpoint-result').textContent = `${result.record.windows}개 창 · ${result.record.tabs.length}개 탭 저장 완료 · ${dateText(result.record.createdAt)}${result.excluded.length ? ` · 제외 ${result.excluded.length}개` : ''}`;
     $('#checkpoint-export').hidden = false;
   } catch (error) { toast(error.message, true); }
-  finally { button.disabled = false; button.removeAttribute('aria-busy'); button.querySelector("span").textContent = '복구본 저장'; }
+  finally { button.disabled = false; button.removeAttribute('aria-busy'); button.querySelector("span").textContent = '전체 창 복구본'; }
 }
 for (const [id, view] of Object.entries({ 'opening-settings': 'opening', bulk: 'bulk', offline: 'offline', archive: 'archive' })) {
   const button = $('#' + id);
@@ -71,9 +71,9 @@ $('#save-window-group').addEventListener('click', async event => {
   try {
     const { baseWindowId } = await source;
     const {count} = await rpc('saveCurrentGroup', {baseWindowId});
-    toast(`현재 창의 ${count}개 탭을 묶음으로 저장했습니다.`);
+    toast(`현재 창 탭 ${count}개를 탭 묶음으로 저장했습니다.`);
   } catch (error) { toast(error.message, true); }
-  finally { button.disabled = false; button.removeAttribute('aria-busy'); button.querySelector("span").textContent = '현재 탭 전체 저장'; }
+  finally { button.disabled = false; button.removeAttribute('aria-busy'); button.querySelector("span").textContent = '현재 창 탭 저장'; }
 });
 $('#checkpoint').addEventListener('click', saveCheckpoint);
 $('#checkpoint-export').addEventListener('click', async () => {
@@ -110,7 +110,7 @@ async function initialize() {
   if (privateContext) {
     for (const id of ['manage','opening-settings','save-window-group','checkpoint','bulk','popup-link-kind']) $('#' + id).hidden = true;
     $('.popup-header .brand > span:last-child').textContent = 'URL 서랍 · 시크릿';
-    $('#scope-all > span').textContent = '모든 시크릿 창';
+    $('#scope-all > span').textContent = '시크릿 전체 창';
     document.body.classList.add('private-popup');
   } else {
     $('#save-window-group').disabled = $('#checkpoint').disabled = false;

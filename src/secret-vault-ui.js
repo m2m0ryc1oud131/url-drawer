@@ -298,7 +298,8 @@ export async function renderSecretVaultView(container, { baseWindowId = null } =
       $('#sv-reset-locked', container).onclick = async () => {
         if (!confirm('비밀번호를 잊으셨나요? 보안 폴더를 초기화하면 숨겨둔 모든 URL이 복구 불가능하게 삭제됩니다. 계속할까요?')) return;
         const phrase = prompt('초기화하려면 "보안폴더초기화"를 정확히 입력하세요.');
-        if (phrase !== '보안폴더초기화') return toast('초기화를 취소했습니다.');
+        const normalized = String(phrase || '').trim();
+        if (normalized !== '보안폴더초기화' && normalized.toUpperCase() !== 'RESET VAULT') return toast('초기화를 취소했습니다.');
         await destroySecretVault();
         lockSecretSession();
         toast('보안 폴더를 초기화했습니다.');

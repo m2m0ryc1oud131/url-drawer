@@ -90,7 +90,7 @@ const SNOW_PARTICLES = [
  *
  * @param {boolean} active
  */
-function syncSnowLayer(active) {
+export function syncSnowLayer(active) {
   const existing = document.querySelector('.season-snow');
   const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   if (!active || reducedMotion) {

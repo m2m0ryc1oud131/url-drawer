@@ -38,6 +38,8 @@ import { menuSettings } from './context-menu.js';
 import { validateVaultEnvelope } from './crypto-vault.js';
 import { transaction } from './database.js';
 import { SEASON_THEME_MODE_KEY, SEASON_THEME_STORAGE_KEY, resolveSeasonThemeMode } from './season-theme.js';
+import { THEME_STORAGE_KEY, normalizeThemePrefs } from './theme.js';
+import { LANGUAGE_STORAGE_KEY, normalizeLanguagePref } from './i18n.js';
 import { SECRET_VAULT_KEY, SECRET_VAULT_LOCK_MINUTES_KEY } from './secret-vault.js';
 
 export const RESTORED_CLOSED_URLS_KEY = 'drawerRestoredClosedUrls';
@@ -362,6 +364,18 @@ export async function validateBackupExtras(rawExtras) {
     }
     out.seasonThemeMode = rawExtras.seasonThemeMode;
   }
+  if (Object.hasOwn(rawExtras, 'themePrefs') && rawExtras.themePrefs !== undefined && rawExtras.themePrefs !== null) {
+    if (typeof rawExtras.themePrefs !== 'object' || Array.isArray(rawExtras.themePrefs)) {
+      throw new Error('백업된 테마 설정 형식이 올바르지 않습니다.');
+    }
+    out.themePrefs = normalizeThemePrefs(rawExtras.themePrefs);
+  }
+  if (Object.hasOwn(rawExtras, 'languagePref') && rawExtras.languagePref !== undefined && rawExtras.languagePref !== null) {
+    if (typeof rawExtras.languagePref !== 'string' || !['auto', 'ko', 'en'].includes(rawExtras.languagePref)) {
+      throw new Error('백업된 언어 설정 값이 올바르지 않습니다.');
+    }
+    out.languagePref = normalizeLanguagePref(rawExtras.languagePref);
+  }
   if (Object.hasOwn(rawExtras, 'secretVault') && rawExtras.secretVault !== undefined) {
     out.secretVault = validateSecretVaultSection(rawExtras.secretVault);
   }
@@ -400,7 +414,9 @@ export function summarizeExtras(extras) {
     trashedFolders: Array.isArray(extras.trashedFolders) ? extras.trashedFolders.length : 0,
     hasSettings: Boolean(extras.settings),
     customCategories: Array.isArray(extras.customCategories) ? extras.customCategories.length : 0,
-    hasSeasonTheme: Boolean(extras.seasonThemeMode),
+    hasSeasonTheme: Boolean(extras.seasonThemeMode || extras.themePrefs),
+    hasThemePrefs: Boolean(extras.themePrefs),
+    hasLanguagePref: Boolean(extras.languagePref),
     hasSecretVault: Boolean(extras.secretVault?.envelope),
     closedUrls: Array.isArray(extras.closedTabNote?.urls) ? extras.closedTabNote.urls.length : 0,
     archiveEntries: Number(extras.archiveManifest?.entryCount || 0),
@@ -435,6 +451,8 @@ export async function collectFullExtras({
         CUSTOM_CATEGORIES_KEY,
         SEASON_THEME_MODE_KEY,
         SEASON_THEME_STORAGE_KEY,
+        THEME_STORAGE_KEY,
+        LANGUAGE_STORAGE_KEY,
         SECRET_VAULT_KEY,
         SECRET_VAULT_LOCK_MINUTES_KEY,
         RESTORED_CLOSED_URLS_KEY,
@@ -461,6 +479,12 @@ export async function collectFullExtras({
     const rawCats = Array.isArray(stored?.[CUSTOM_CATEGORIES_KEY]) ? stored[CUSTOM_CATEGORIES_KEY] : [];
     extras.customCategories = validateCustomCategories(rawCats);
     extras.seasonThemeMode = resolveSeasonThemeMode(stored);
+    if (stored?.[THEME_STORAGE_KEY]) {
+      extras.themePrefs = normalizeThemePrefs(stored[THEME_STORAGE_KEY]);
+    }
+    if (stored?.[LANGUAGE_STORAGE_KEY]) {
+      extras.languagePref = normalizeLanguagePref(stored[LANGUAGE_STORAGE_KEY]);
+    }
   }
 
   if (includeSecretVault && stored?.[SECRET_VAULT_KEY]) {
@@ -711,6 +735,14 @@ export async function importFullExtras(rawExtras, {
     if (restoreSettings && extras.seasonThemeMode && VALID_THEME_MODES.has(extras.seasonThemeMode)) {
       writes[SEASON_THEME_MODE_KEY] = extras.seasonThemeMode;
       writes[SEASON_THEME_STORAGE_KEY] = extras.seasonThemeMode === 'off';
+      seasonThemeApplied = true;
+    }
+    if (restoreSettings && extras.themePrefs) {
+      writes[THEME_STORAGE_KEY] = normalizeThemePrefs(extras.themePrefs);
+      seasonThemeApplied = true;
+    }
+    if (restoreSettings && extras.languagePref) {
+      writes[LANGUAGE_STORAGE_KEY] = normalizeLanguagePref(extras.languagePref);
       seasonThemeApplied = true;
     }
     if (

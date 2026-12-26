@@ -216,6 +216,8 @@ export function renderAboutView(container) {
           <span class="pill">v${esc(manifest.version)}</span>
         </div>
         <ul class="release-list small muted">
+          <li><strong>전용 언어(Language) 탭 &amp; 영문 전체 지원 (v2.2.0)</strong>: 한국어 · English 실시간 무새로고침 전환, 브라우저 언어 자동 감지, 전용 언어 탭, 팝업·관리 화면·대화상자·우클릭 메뉴·날짜 형식 영문 전면 지원 및 9대 백업·동기화 언어 설정 보존을 추가했습니다.</li>
+          <li><strong>전용 테마 스튜디오 탭 &amp; 용어 일관성 개선 (v2.1.0)</strong>: 라이트·다크 수동 전환, 8종 상시 컬러 프리셋, 자동 명암비 보정 커스텀 강조색, 글자 크기·목록 밀도·모서리 스타일, 배경 분위기 효과와 크리스마스 시즌 테마를 실시간 적용하고 9대 백업에 보존하며, 팝업·관리 화면 전반의 저장 범위(현재 창·전체 창)와 탭 묶음 관리·열기 용어를 일관되게 통일했습니다.</li>
           <li><strong>Windows 탐색기 스타일 클릭 선택 해제 (v2.0.1)</strong>: 드래그 박스나 다중 선택 후 화면 빈 공간·패널 여백을 클릭하거나 다른 묶음·링크를 일반 클릭하면 선택이 즉시 해제됩니다.</li>
           <li><strong>보안 폴더 &amp; AES-256-GCM 9대 영역 종합 백업·동기화</strong>: 비밀번호 잠금 보안 폴더와 PBKDF2-SHA-256(600,000회) 암호화 백업·클라우드 폴더 동기화(오프라인 보관 페이지 포함)·PC 이전 패키지를 지원합니다. (비밀번호 길이 제한 없음)</li>
           <li><strong>전문 탭 5종 분리</strong>: <strong>백업</strong> · <strong>동기화</strong> · <strong>마이그레이션</strong> · <strong>권한 관리</strong> · <strong>데이터 파쇄</strong>로 역할을 완전히 분리했습니다.</li>

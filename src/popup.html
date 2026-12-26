@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>URL 서랍</title><script src="popup-first-click.js"></script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="popup.css"><script src="popup.js" type="module"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>URL 서랍</title><script src="popup-first-click.js"></script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="theme.css"><script src="popup.js" type="module"></script></head>
 <body class="popup-body"><div class="popup-pin">
 <header class="popup-header">
   <div class="brand"><span class="drawer-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v7H3zM3 13h18v7H3zM10 7.5h4M10 16.5h4"/></svg></span><span>URL 서랍</span></div>
   <div class="popup-header-actions">
-    <button id="checkpoint" type="button" data-popup-action data-normal-only title="모든 창의 탭을 복구본으로 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg><span>복구본 저장</span></button>
+    <button id="checkpoint" type="button" data-popup-action data-normal-only title="열려 있는 전체 창의 탭을 복구본으로 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg><span>전체 창 복구본</span></button>
     <button id="opening-settings" data-popup-action data-normal-only type="button" aria-label="탭 열기 설정" title="탭 열기 설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg></button>
   </div>
 </header>
 <div class="popup-quick-actions" aria-label="빠른 작업">
-  <button id="save-window-group" type="button" data-popup-action data-normal-only class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>현재 탭 전체 저장</span></button>
-  <button id="manage" type="button" data-popup-action data-normal-only><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v12H3zM9 14h6m-3-3 3 3-3 3"/></svg><span>묶음 불러오기</span></button>
-  <button id="bulk" type="button" data-popup-action data-normal-only><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></svg><span>URL 붙여넣기</span></button>
-  <button id="copy" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v12H9zM15 6V3H4v12h2"/></svg><span>URL 복사</span></button>
-  <button id="offline" type="button" data-popup-action><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5zM9 9h6m-3-3v6"/></svg><span>페이지 저장</span></button>
-  <button id="archive" type="button" data-popup-action><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg><span>보관함 열기</span></button>
+  <button id="save-window-group" type="button" data-popup-action data-normal-only class="primary" title="현재 창에 열린 모든 웹 탭을 새 탭 묶음으로 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>현재 창 탭 저장</span></button>
+  <button id="manage" type="button" data-popup-action data-normal-only title="URL 서랍 관리 화면(탭 묶음)을 엽니다"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v12H3zM9 14h6m-3-3 3 3-3 3"/></svg><span>탭 묶음 관리</span></button>
+  <button id="bulk" type="button" data-popup-action data-normal-only title="URL 1개 또는 여러 줄을 빠르게 입력·저장·열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></svg><span>빠른 입력</span></button>
+  <button id="copy" type="button" disabled title="현재 창 URL 복사"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v12H9zM15 6V3H4v12h2"/></svg><span>현재 창 복사</span></button>
+  <button id="offline" type="button" data-popup-action title="현재 페이지를 오프라인 파일로 저장"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5zM9 9h6m-3-3v6"/></svg><span>페이지 저장</span></button>
+  <button id="archive" type="button" data-popup-action title="오프라인으로 저장한 페이지 보관함 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/></svg><span>페이지 보관함</span></button>
 </div>
 <div class="popup-checkpoint-result"><span id="checkpoint-result" class="small" role="status"></span><button id="checkpoint-export" class="text-button" hidden>복구 JSON 저장</button></div>
 </div>
@@ -26,7 +26,7 @@
 <section id="tab-overview" aria-label="열린 탭 현황" aria-busy="true">
   <div class="overview-scopes" aria-label="표시할 창 범위">
     <button id="scope-current" class="scope-card selected" data-scope="current" aria-pressed="true"><span>현재 창</span><strong id="current-tab-count">—</strong></button>
-    <button id="scope-all" class="scope-card" data-scope="all" aria-pressed="false"><span>모든 일반 창</span><strong id="all-tab-count">—</strong><small id="all-window-count">창 개수 확인 중</small></button>
+    <button id="scope-all" class="scope-card" data-scope="all" aria-pressed="false"><span>전체 창</span><strong id="all-tab-count">—</strong><small id="all-window-count">창 개수 확인 중</small></button>
   </div>
   <div class="overview-stats" aria-live="polite"><span>웹 URL <b id="web-tab-count">—</b></span><span title="중복을 제외한 서로 다른 웹 주소 수">고유 URL <b id="unique-tab-count">—</b></span><span title="같은 웹 URL을 여러 번 연 탭의 추가 개수">중복 탭 <b id="duplicate-tab-count">—</b></span><span title="브라우저 내부 주소와 저장을 지원하지 않는 탭">내부·기타 <b id="other-tab-count">—</b></span></div>
   <div id="domain-chart" class="domain-chart" aria-label="사이트별 웹 탭 비중"></div>

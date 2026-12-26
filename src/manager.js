@@ -10,6 +10,9 @@ import {groupTools,groupToolsSummary,groupEditor,groupWorkspace,groupTabList,upd
 import {installGroupDrag} from './group-drag.js';
 import {DUPLICATE_MODES, duplicatePlan, filterNewTabs, mergeGroupTabs, moveSelection, moveSelectionStep, selectIndices} from './group-edit.js';
 import { renderSettingsView } from './settings-ui.js';
+import { renderThemeView } from './theme-ui.js';
+import { renderLanguageView } from './language-ui.js';
+import { getLocale } from './i18n.js';
 import { renderAboutView } from './about-ui.js';
 import { mountSyncView } from './sync-hub-ui.js';
 import { renderMigrationView } from './migration-hub-ui.js';
@@ -49,7 +52,7 @@ installUrlLinks(document, async (_link, url) => {
 const pages = {
   offline: ['PAGE ARCHIVE', '페이지 저장', '열린 탭의 웹페이지와 이미지·음성·영상을 PC 폴더에 오프라인으로 보관합니다.'],
   bulk: ['QUICK INPUT', '빠른 입력 · 열기', 'URL 1개든 여러 줄이든 한 창에서 바로 링크로 저장하거나 탭 묶음으로 열 수 있습니다.'],
-  tabs: ['LIVE TABS', '열린 탭', '현재 창이나 모든 창에서 열린 탭을 선택해 URL 복사·탭 묶음 저장을 실행합니다.'],
+  tabs: ['LIVE TABS', '열린 탭', '현재 창 또는 전체 창에 열린 탭을 선택해 URL 복사·탭 묶음 저장을 실행합니다.'],
   recovery: ['RECOVERY', '탭 복구본', '저장 시점의 탭 목록을 확인하고 필요한 탭만 골라 다시 열 수 있습니다.'],
   'all-links': ['LINK DRAWER', '링크 서랍', '일반 링크 · 즐겨찾기 · 가져온 북마크를 한곳에서 목록 또는 묶음 형태로 관리합니다.'],
   vault: ['SECRET VAULT', '보안 폴더', '비밀번호로 잠긴 AES-256-GCM 비밀 공간입니다. 일반 서랍·검색·휴지통에 전혀 노출되지 않습니다.'],
@@ -61,7 +64,9 @@ const pages = {
   groups: ['WORKSPACES', '탭 묶음', '함께 여는 페이지를 작업 세트(탭 묶음)로 관리하고 순서·메모를 정리합니다.'],
   sessions: ['RECENT TABS', '최근 닫은 탭', '방금 닫은 탭을 복원하거나 TXT 파일로 자동 기록합니다.'],
   trash: ['UNIFIED TRASH', '휴지통', '삭제한 링크·탭 묶음·폴더·복구본을 URL 서랍 휴지통에서 언제든 원클릭 복원합니다.'],
-  settings: ['PREFERENCES', '설정', '외관, 크리스마스 테마, 시작 복구 동작과 우클릭 메뉴를 관리합니다.'],
+  settings: ['PREFERENCES', '설정', '서랍 열기, 시작 복구 동작, 자동 저장과 우클릭 메뉴를 관리합니다.'],
+  theme: ['THEME STUDIO', '테마', '라이트·다크 모드, 상시 컬러 프리셋, 커스텀 강조색, 글자 크기·밀도와 배경 효과를 취향에 맞게 꾸밉니다.'],
+  language: ['LANGUAGE', '언어', '한국어 · English 표시 언어를 선택합니다. 관리 화면, 팝업, 대화상자와 우클릭 메뉴에 즉시 적용됩니다.'],
   opening: ['TAB OPENING', '탭 열기 설정', '탭을 열 위치와 순차 열기 속도·개수를 설정합니다.'],
   backup: ['ENCRYPTED BACKUP', '백업', 'AES-256-GCM 암호화 백업, JSON 복원, 로컬 폴더 자동 예약 백업을 관리합니다.'],
   sync: ['CLOUD SYNC', '동기화', '클라우드 폴더 암호화 동기화, 선택형 Google 로그인 동기화와 중복 링크 정리를 관리합니다.'],
@@ -111,7 +116,7 @@ function updateInitUi() {
     const reason = /권한|폴더를 먼저 연결/.test(last.message || '') ? '다시 시도하면 필요한 경우 폴더 접근을 요청합니다.' : last.message;
     notices.push(`<span>최근 자동 백업 실패${last.at ? ' · '+esc(dateText(last.at)) : ''}. ${esc(reason || '저장 상태를 확인하세요.')}</span><button data-action="retry-backup">백업 다시 시도</button>`);
   }
-  else if (state.init.backgroundError) notices.push('<span>최근 자동 저장을 완료하지 못했습니다. 모든 창 복구본 저장으로 다시 확인하세요.</span><button data-action="checkpoint">지금 저장</button>');
+  else if (state.init.backgroundError) notices.push('<span>최근 자동 저장을 완료하지 못했습니다. 전체 창 복구본 저장으로 다시 확인하세요.</span><button data-action="checkpoint">지금 저장</button>');
   if (state.init.protectUndo) notices.push(`<span>되돌릴 수 있는 최근 작업이 있습니다. ${state.init.protectUndo.count}개 항목.</span><button data-action="undo-protect">마지막 대량 작업 되돌리기</button>`);
   $('#offer').hidden = !notices.length; $('#offer').className = 'notice'; $('#offer').innerHTML = notices.join('');
   if (state.view === 'backup') {
@@ -258,13 +263,16 @@ async function navigate(view, folderId = '',{skipEditor=false, archiveFolder=fal
   const topbarEyebrow = $('.topbar .eyebrow');
   if (topbarEyebrow) topbarEyebrow.textContent = folderId ? `폴더 · ${state.init.folders.find(f => f.id === folderId)?.title || title}` : title;
   $('#page-kicker').hidden = !kicker; $('#page-kicker').textContent = kicker;
-  $('#page-title').textContent = folderId ? state.init.folders.find(f => f.id === folderId)?.title || title : title;
+  const pageTitleEl = $('#page-title');
+  if (folderId) pageTitleEl.setAttribute('data-no-i18n', '');
+  else pageTitleEl.removeAttribute('data-no-i18n');
+  pageTitleEl.textContent = folderId ? state.init.folders.find(f => f.id === folderId)?.title || title : title;
   $('#page-description').textContent = description; $('#add-link').hidden = !isCatalog() || ['archive', 'trash', 'saved-bookmarks'].includes(view);
   $('#add-link').textContent = view==='groups'?'+ 새 탭 묶음':view === 'favorites' ? '+ 즐겨찾기 추가' : '+ URL 추가';
   $('.new-url-group').hidden = view !== 'groups';
   const archiveSwitch = $('#archive-switch');
   archiveSwitch.hidden = !['archive','offline'].includes(view);
-  archiveSwitch.textContent = view === 'archive' ? '＋ 페이지 저장' : '보관함 열기';
+  archiveSwitch.textContent = view === 'archive' ? '＋ 페이지 저장' : '페이지 보관함 열기';
   archiveSwitch.onclick = () => navigate(view === 'archive' ? 'offline' : 'archive').catch(error => toast(error.message, true));
   if (privateContext && view === 'archive') $('#page-description').textContent = '시크릿 창에서 저장한 페이지와 연결 폴더를 관리합니다.';
   updateInitUi();
@@ -283,6 +291,8 @@ async function renderView({ tabId, analyze, autoStore } = {}) {
     else if (state.view === 'recovery') await renderRecovery();
     else if (state.view === 'sessions') await renderSessions();
     else if (state.view === 'settings') await renderSettings();
+    else if (state.view === 'theme') await renderThemeView(content);
+    else if (state.view === 'language') await renderLanguageView(content);
     else if (state.view === 'backup') await renderBackup();
     else if (state.view === 'sync') await renderSync();
     else if (state.view === 'migration') await renderMigration();
@@ -336,7 +346,7 @@ function renderBulk() {
         <button data-action="bulk-open" id="bulk-open" class="primary" disabled>바로 열기 ↗</button>
       </div>
     </div>
-  </section><aside class="bulk-aside"><div class="side-note"><h3>1개도, 100개도 한 화면에서</h3><div class="step"><span class="step-number">1</span><div><strong>단일 링크 빠른 저장</strong><p>주소 1개를 넣으면 제목·메모·폴더 입력칸이 자동으로 열려 바로 링크 서랍에 저장할 수 있습니다.</p></div></div><div class="step"><span class="step-number">2</span><div><strong>여러 줄 일괄 정리</strong><p>메모장·메신저에서 복사한 여러 주소를 붙여넣으면 중복을 걸러내고 링크 서랍이나 탭 묶음으로 한 번에 보관합니다.</p></div></div><div class="step"><span class="step-number">3</span><div><strong>부하 없는 순차 열기</strong><p>설정한 간격으로 안전하게 탭을 열며 언제든 일시 정지·재개할 수 있습니다.</p></div></div></div><div class="soft-panel"><h3>열린 탭 한 번에 복사</h3><p>지금 열어둔 탭의 주소를 한 줄씩 복사해 메신저나 문서에 바로 붙여넣으세요.</p><button data-action="copy-window">현재 창 URL 복사</button><button data-action="copy-all-windows" class="text-button">모든 일반 창 URL 복사</button></div></aside></div>`;
+  </section><aside class="bulk-aside"><div class="side-note"><h3>1개도, 100개도 한 화면에서</h3><div class="step"><span class="step-number">1</span><div><strong>단일 링크 빠른 저장</strong><p>주소 1개를 넣으면 제목·메모·폴더 입력칸이 자동으로 열려 바로 링크 서랍에 저장할 수 있습니다.</p></div></div><div class="step"><span class="step-number">2</span><div><strong>여러 줄 일괄 정리</strong><p>메모장·메신저에서 복사한 여러 주소를 붙여넣으면 중복을 걸러내고 링크 서랍이나 탭 묶음으로 한 번에 보관합니다.</p></div></div><div class="step"><span class="step-number">3</span><div><strong>부하 없는 순차 열기</strong><p>설정한 간격으로 안전하게 탭을 열며 언제든 일시 정지·재개할 수 있습니다.</p></div></div></div><div class="soft-panel"><h3>열린 탭 한 번에 복사</h3><p>지금 열어둔 탭의 주소를 한 줄씩 복사해 메신저나 문서에 바로 붙여넣으세요.</p><button data-action="copy-window">현재 창 URL 복사</button><button data-action="copy-all-windows" class="text-button">전체 창 URL 복사</button></div></aside></div>`;
 }
 function parseBulk() {
   if(!$('#url-input'))return null;
@@ -436,7 +446,7 @@ async function copyTabs(all = false) {
 async function checkpoint() {
   if (busyCheckpoint) return;
   busyCheckpoint = true; $('#checkpoint').disabled = true;
-  const previous = $('#checkpoint').textContent; $('#checkpoint').textContent = '전체 탭 저장·검증 중…';
+  const previous = $('#checkpoint').textContent; $('#checkpoint').textContent = '전체 창 복구본 저장 중…';
   try {
     const result = await rpc('checkpoint', { baseWindowId: state.baseWindowId });
     toast(`${result.record.windows}개 창 · ${result.record.tabs.length}개 탭 저장 검증 완료${result.excluded.length ? ` · 제외 ${result.excluded.length}개` : ''}`);
@@ -985,7 +995,7 @@ function renderEditor() {
   const r = state.editor;
   target.closest('.detail-grid')?.classList.toggle('group-layout',r?.type==='group');
   if(state.view==='groups'){
-    if(!r){target.classList.add('group-detail-empty');target.innerHTML='<div><span class="group-empty-icon" aria-hidden="true">▤</span><h2>어떤 작업을 이어갈까요?</h2><p>왼쪽 묶음을 선택하면 저장한 탭이 여기에 표시됩니다.<br>묶음의 불러오기·현재 탭 추가는 목록에서 바로 할 수 있어요.</p></div>';return;}
+    if(!r){target.classList.add('group-detail-empty');target.innerHTML='<div><span class="group-empty-icon" aria-hidden="true">▤</span><h2>어떤 작업을 이어갈까요?</h2><p>왼쪽 묶음을 선택하면 저장한 탭이 여기에 표시됩니다.<br>왼쪽 목록에서 묶음을 바로 열거나 URL을 추가할 수 있어요.</p></div>';return;}
     target.classList.remove('group-detail-empty');target.innerHTML=groupEditor(r,state);$('#editor [data-group-memo-preview]').textContent=r.note||'메모 추가';updateGroupSelection(state);return;
   }
   if (!r) {
@@ -1125,14 +1135,14 @@ async function renderTabs(keep = false) {
   if (!keep) state.selection = new Set(state.rows.map((_, i) => i));
   else state.selection=new Set(state.rows.flatMap((row,i)=>selectedIds.has(row.id)?[i]:[]));
   state.page=Math.min(state.page,Math.max(0,Math.ceil(state.rows.length/50)-1));
-  content.innerHTML = `<section class="panel"><div class="tabs-toolbar"><div class="toolbar"><select id="tab-scope" aria-label="탭 범위"><option value="current" ${!all ? 'selected' : ''}>현재 창</option><option value="all" ${all ? 'selected' : ''}>모든 일반 창</option></select><button data-action="refresh-tabs">새로고침</button></div><div class="toolbar"><button data-action="copy-tab-range">범위 전체 URL 복사</button><button data-action="copy-selection" data-selection-required>선택 URL 복사</button><button class="primary" data-action="save-tabs" data-selection-required>선택 탭 묶음 저장</button></div></div>${selectionToolbar()}<p class="small muted">원래 탭은 닫지 않습니다. ${result.excluded.length ? `지원하지 않는 주소 ${result.excluded.length}개 제외.` : ''}</p><div class="list">${tabRows(state.rows, 'tabs') || '<div class="empty"><h2>보관할 탭이 없어요.</h2><p>HTTP(S) 페이지를 연 뒤 새로고침하세요.</p></div>'}</div>${paging(state.rows.length)}</section>`;
+  content.innerHTML = `<section class="panel"><div class="tabs-toolbar"><div class="toolbar"><select id="tab-scope" aria-label="탭 범위"><option value="current" ${!all ? 'selected' : ''}>현재 창</option><option value="all" ${all ? 'selected' : ''}>전체 창</option></select><button data-action="refresh-tabs">새로고침</button></div><div class="toolbar"><button data-action="copy-tab-range">범위 전체 URL 복사</button><button data-action="copy-selection" data-selection-required>선택 URL 복사</button><button class="primary" data-action="save-tabs" data-selection-required>선택 탭 묶음 저장</button></div></div>${selectionToolbar()}<p class="small muted">원래 탭은 닫지 않습니다. ${result.excluded.length ? `지원하지 않는 주소 ${result.excluded.length}개 제외.` : ''}</p><div class="list">${tabRows(state.rows, 'tabs') || '<div class="empty"><h2>보관할 탭이 없어요.</h2><p>HTTP(S) 페이지를 연 뒤 새로고침하세요.</p></div>'}</div>${paging(state.rows.length)}</section>`;
   updateSelectionCount();
 }
 async function renderRecovery() {
   const token=++renderToken;
   const data = await rpc('recovery');
   if(token!==renderToken)return;
-  content.innerHTML = `<div class="notice"><span>복구본을 클릭해 URL을 확인하고 필요한 탭만 복원하세요.</span><div class="toolbar"><button data-action="dismiss-offer">복구 안내 닫기</button><button class="primary" data-action="checkpoint">지금 전체 탭 저장</button></div></div>${data.rows.length ? `<div class="list recovery-list">${data.rows.map((r,i)=>recoveryCard(r,i,data.offeredId)).join('')}</div>` : '<div class="empty"><h2>아직 복구본이 없어요.</h2><p>종료 전 전체 탭 저장을 누르면 다음에 다시 열 수 있습니다.</p></div>'}<p class="small muted" style="margin-top:18px">복원은 URL을 새로 여는 기능입니다. 웹사이트의 입력 내용·로그인·뒤로 가기 기록은 보관하지 않습니다. 복원 시 첫 20개까지만 열고 나머지는 계속 열기를 선택하세요.</p>`;
+  content.innerHTML = `<div class="notice"><span>복구본을 클릭해 URL을 확인하고 필요한 탭만 복원하세요.</span><div class="toolbar"><button data-action="dismiss-offer">복구 안내 닫기</button><button class="primary" data-action="checkpoint">전체 창 복구본 저장</button></div></div>${data.rows.length ? `<div class="list recovery-list">${data.rows.map((r,i)=>recoveryCard(r,i,data.offeredId)).join('')}</div>` : '<div class="empty"><h2>아직 복구본이 없어요.</h2><p>종료 전 전체 창 복구본 저장을 누르면 다음에 다시 열 수 있습니다.</p></div>'}<p class="small muted" style="margin-top:18px">복원은 URL을 새로 여는 기능입니다. 웹사이트의 입력 내용·로그인·뒤로 가기 기록은 보관하지 않습니다. 복원 시 첫 20개까지만 열고 나머지는 계속 열기를 선택하세요.</p>`;
   installRecoveryPreview(content.querySelector('.recovery-list'),beginOpen);
 }
 async function renderSessions() {
@@ -1145,7 +1155,7 @@ async function renderSessions() {
   if (token !== renderToken) return;
   if (!allowed) { history.innerHTML = '<section class="empty"><h2>브라우저의 최근 기록 보기</h2><p>허용하면 브라우저가 제공하는 최근 25개 탭·창 항목을 볼 수 있어요. 전체 방문 기록은 수집하지 않습니다.</p><button data-action="allow-sessions" class="primary">브라우저 최근 기록 허용</button></section>'; return; }
   const sessions=await rpc('sessions');if(token!==renderToken)return;state.sessions=sessions;
-  history.innerHTML = `<div class="toolbar"><button data-action="refresh-sessions">새로고침</button></div><p class="result-count">${state.sessions.length}개 항목 · 브라우저 최근 기록이 지워지면 이 목록만 사라집니다.</p><div class="list">${state.sessions.map((s, i) => `<div class="recovery-card"><div><h3>${esc(s.title)}</h3><p>${s.tabs.length}개 탭 · ${dateText(s.createdAt)}</p></div><div class="toolbar"><button data-action="session-open" data-index="${i}">다시 열기</button><button data-action="session-save" data-index="${i}" class="primary">메모해서 보관</button></div></div>`).join('') || '<div class="empty"><h2>최근 닫은 탭이 없어요.</h2><p>오래 보관할 탭은 모든 창 복구본 저장을 이용하세요.</p></div>'}</div>`;
+  history.innerHTML = `<div class="toolbar"><button data-action="refresh-sessions">새로고침</button></div><p class="result-count">${state.sessions.length}개 항목 · 브라우저 최근 기록이 지워지면 이 목록만 사라집니다.</p><div class="list">${state.sessions.map((s, i) => `<div class="recovery-card"><div><h3>${esc(s.title)}</h3><p>${s.tabs.length}개 탭 · ${dateText(s.createdAt)}</p></div><div class="toolbar"><button data-action="session-open" data-index="${i}">다시 열기</button><button data-action="session-save" data-index="${i}" class="primary">메모해서 보관</button></div></div>`).join('') || '<div class="empty"><h2>최근 닫은 탭이 없어요.</h2><p>오래 보관할 탭은 전체 창 복구본 저장을 이용하세요.</p></div>'}</div>`;
 }
 async function renderBookmarks() {
   const token = ++renderToken, fromFile = state.bookmarkMode === 'file';
@@ -1673,15 +1683,15 @@ async function quickGroupSave(){
     if(!await leaveEditor())return;
     const current=await rpc('tabs',{baseWindowId:state.baseWindowId});
     if(!current.rows.length)throw new Error('저장할 웹 탭이 없습니다. 웹 페이지를 연 뒤 다시 눌러주세요.');
-    const title=`작업 · ${new Date().toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}`;
+    const title=`작업 · ${new Date().toLocaleString(getLocale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}`;
     const result=await rpc('save',{record:{type:'group',title,folderId,note:'',tabs:current.rows}});
     const savedCount = result.record.tabs.length;
-    if(view!==viewEpoch||request!==recordRequest){await refreshInit();toast(`${savedCount}개 탭을 묶음에 저장했습니다.`);return;}
-    if (state.view !== 'groups') { toast(`${savedCount}개 탭을 새 묶음에 저장했습니다.`); await navigate('groups'); return; }
+    if(view!==viewEpoch||request!==recordRequest){await refreshInit();toast(`현재 창 탭 ${savedCount}개를 새 탭 묶음으로 저장했습니다.`);return;}
+    if (state.view !== 'groups') { toast(`현재 창 탭 ${savedCount}개를 새 탭 묶음으로 저장했습니다.`); await navigate('groups'); return; }
     if(state.dirty&&!await flushEditor())return;
     if(view!==viewEpoch||request!==recordRequest)return;
     editorEpoch++;recordRequest++;state.q='';state.page=0;state.editor=result.record;state.dirty=false;state.groupQuery='';state.groupScope='';state.groupShown=50;state.groupUndo=null;state.groupSelection=new Set(result.record.tabs.map((_,i)=>i));
-    await renderCatalog();await refreshInit();toast(`${savedCount}개 탭을 새 묶음에 저장했습니다.`);
+    await renderCatalog();await refreshInit();toast(`현재 창 탭 ${savedCount}개를 새 탭 묶음으로 저장했습니다.`);
   }finally{state.groupSaving=false;document.querySelectorAll('[data-action=group-save-current]').forEach(button=>{button.disabled=false;button.removeAttribute('aria-busy');if(button.dataset.idleLabel)button.textContent=button.dataset.idleLabel;});}
 }
 async function appendCurrentGroup(id){
@@ -2034,9 +2044,9 @@ async function action(name, button) {
     case 'group-catalog-folder': return assignGroupFolder([...state.groupCatalogSelection]);
     case 'group-catalog-none': clearCatalogGroups();return updateGroupCatalogSelection();
     case 'group-catalog-open': {
-      const ids=state.rows.filter(row=>state.groupCatalogSelection.has(row.id)).map(row=>row.id);if(!ids.length)throw new Error('불러올 묶음을 선택하세요.');
+      const ids=state.rows.filter(row=>state.groupCatalogSelection.has(row.id)).map(row=>row.id);if(!ids.length)throw new Error('열 탭 묶음을 선택하세요.');
       const records=await Promise.all(ids.map(id=>rpc('get',{id})));if(records.some(record=>record.deletedAt||record.type!=='group'))throw new Error('선택한 묶음이 변경되었습니다. 목록을 새로고침해주세요.');
-      const tabs=records.flatMap(record=>record.tabs);if(tabs.length>LIMITS.urls)throw new Error('선택한 탭이 1,000개를 넘습니다. 묶음을 나누어 불러오세요.');return beginOpen(tabs,{skipExisting:!!state.groupSkip});
+      const tabs=records.flatMap(record=>record.tabs);if(tabs.length>LIMITS.urls)throw new Error('선택한 탭이 1,000개를 넘습니다. 묶음을 나누어 열어주세요.');return beginOpen(tabs,{skipExisting:!!state.groupSkip});
     }
     case 'group-select-mode': {
       state.groupSelectMode = !state.groupSelectMode;
@@ -2148,6 +2158,8 @@ async function action(name, button) {
     case 'go-shred': return navigate('shred');
     case 'go-links': return navigate('all-links');
     case 'go-opening': return navigate('opening');
+    case 'go-theme': return navigate('theme');
+    case 'go-language': return navigate('language');
     case 'catalog-display': {
       const mode = button.dataset.display;
       state.linkDisplay = ['list', 'grouped', 'category'].includes(mode) ? mode : 'list';
@@ -2171,7 +2183,7 @@ async function action(name, button) {
     }
     case 'catalog-to-group': {
       const links = selectedCatalogLinks();
-      if (links.length) return saveTabGroup(links, `선택 링크 묶음 · ${new Date().toLocaleString('ko-KR')}`);
+      if (links.length) return saveTabGroup(links, `선택 링크 묶음 · ${new Date().toLocaleString(getLocale())}`);
       return;
     }
     case 'catalog-move-folder': {

@@ -1,3 +1,5 @@
+import { getLanguage } from './i18n.js';
+
 export function confirmRemoval({ title, description, items = [], actionLabel = '휴지통으로 이동' }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'delete-dialog removal-dialog';
@@ -39,18 +41,25 @@ export async function confirmDeletion({title,description,items=[]}){
     dialog.addEventListener('close',()=>{dialog.remove();resolve(result);},{once:true});
     cancel.onclick=()=>dialog.close();
     next.onclick=()=>{
-      heading.textContent='영구 삭제 확인';
-      copy.textContent='영구 삭제한 자료는 복원할 수 없습니다. 아래 두 항목을 확인하고 “삭제합니다”를 입력하세요.';
+      const isEn = getLanguage() === 'en';
+      heading.textContent = isEn ? 'Confirm Permanent Deletion' : '영구 삭제 확인';
+      copy.textContent = isEn
+        ? 'Permanently deleted data cannot be restored. Check both boxes below and type "DELETE".'
+        : '영구 삭제한 자료는 복원할 수 없습니다. 아래 두 항목을 확인하고 “삭제합니다”를 입력하세요.';
       const target=document.createElement('input'),permanent=document.createElement('input'),phrase=document.createElement('input'),field=document.createElement('label');
       target.type=permanent.type='checkbox';target.dataset.deleteAgreeTarget='';permanent.dataset.deleteAgreePermanent='';
-      for(const [input,text] of [[target,'삭제할 항목을 확인했습니다.'],[permanent,'영구 삭제 후 복원할 수 없다는 점을 확인했습니다.']]){const label=document.createElement('label');label.className='check';label.append(input,document.createTextNode(text));dialog.insertBefore(label,actions);}
-      phrase.autocomplete='off';phrase.spellcheck=false;phrase.dataset.deletePhrase='';phrase.setAttribute('aria-label','삭제합니다 직접 입력');
+      for(const [input,text] of [
+        [target, isEn ? 'I have verified the items to delete.' : '삭제할 항목을 확인했습니다.'],
+        [permanent, isEn ? 'I understand this cannot be undone.' : '영구 삭제 후 복원할 수 없다는 점을 확인했습니다.']
+      ]){const label=document.createElement('label');label.className='check';label.append(input,document.createTextNode(text));dialog.insertBefore(label,actions);}
+      phrase.autocomplete='off';phrase.spellcheck=false;phrase.dataset.deletePhrase='';phrase.setAttribute('aria-label', isEn ? 'Type DELETE' : '삭제합니다 직접 입력');
       phrase.addEventListener('paste',event=>event.preventDefault());phrase.addEventListener('drop',event=>event.preventDefault());
-      field.textContent='직접 입력: 삭제합니다';field.append(phrase);dialog.insertBefore(field,actions);
-      next.textContent='영구 삭제';next.className='danger';next.dataset.deleteFinal='';delete next.dataset.deleteNext;
-      const validate=()=>{next.disabled = !(target.checked&&permanent.checked&&phrase.value==='삭제합니다');};
+      field.textContent = isEn ? 'Type directly: DELETE' : '직접 입력: 삭제합니다';field.append(phrase);dialog.insertBefore(field,actions);
+      next.textContent = isEn ? 'Delete Permanently' : '영구 삭제';next.className='danger';next.dataset.deleteFinal='';delete next.dataset.deleteNext;
+      const accepted = value => value === '삭제합니다' || value === 'DELETE';
+      const validate=()=>{next.disabled = !(target.checked&&permanent.checked&&accepted(phrase.value));};
       for(const input of [target,permanent,phrase])input.addEventListener('input',validate);
-      next.onclick=()=>{if(next.disabled)return;result={phrase:phrase.value,agreeTarget:target.checked,agreePermanent:permanent.checked};dialog.close();};validate();phrase.focus();
+      next.onclick=()=>{if(next.disabled)return;result={phrase:'삭제합니다',agreeTarget:target.checked,agreePermanent:permanent.checked};dialog.close();};validate();phrase.focus();
     };
     dialog.showModal();cancel.focus();
   });

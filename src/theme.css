@@ -1,0 +1,1451 @@
+/* ==========================================================================
+   URL Drawer Theme Studio — Unified Light/Dark, 8 Presets, Custom Accents,
+   Typography Scale, Density, Corner Radius, Ambient Effects & Studio UI.
+   Loaded LAST on manager.html and popup.html so manual Light/Dark overrides
+   OS @media (prefers-color-scheme) cleanly with zero visual leakage.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Base Light Mode Normalization (overrides OS dark media when user picks Light)
+   -------------------------------------------------------------------------- */
+html[data-color-scheme="light"],
+html[data-color-scheme="light"] body.manager-app,
+html[data-color-scheme="light"] body.popup-body {
+  color-scheme: light;
+}
+
+html[data-color-scheme="light"] body.manager-app {
+  --bg: #f5f8f7;
+  --paper: #ffffff;
+  --sidebar-bg: #ffffff;
+  --ink: #1a302b;
+  --muted: #5a706a;
+  --line: #dce6e2;
+  --accent: #116b55;
+  --accent-hover: #095841;
+  --wash: #e2f2eb;
+  --action: #116b55;
+  --action-hover: #095841;
+  --action-ink: #ffffff;
+  --subtle: #f0f5f3;
+  --selected: #eff8f4;
+  --stroke: #92b9aa;
+  --danger: #c24043;
+  --focus: #92b9aa;
+  --tone-0: #116b55;
+  --tone-1: #4f947c;
+  --tone-2: #9bc4b4;
+  --tone-3: #d4e6de;
+}
+
+html[data-color-scheme="light"] body.popup-body {
+  --bg: #ffffff;
+  --paper: #ffffff;
+  --ink: #1a302b;
+  --muted: #5c6c68;
+  --line: #dce5e2;
+  --accent: #116b55;
+  --accent-hover: #0c5946;
+  --action: #116b55;
+  --action-hover: #095841;
+  --action-ink: #ffffff;
+  --wash: #e6f4ee;
+  --soft: #f2f6f5;
+  --subtle: #f2f6f5;
+  --stroke: #92b9aa;
+  --danger: #c24043;
+  --tone-0: #116b55;
+  --tone-1: #4f947c;
+  --tone-2: #9bc4b4;
+  --tone-3: #d4e6de;
+}
+
+/* --------------------------------------------------------------------------
+   2. Base Dark Mode Normalization (applies Dark even when OS is Light)
+   -------------------------------------------------------------------------- */
+html[data-color-scheme="dark"],
+html[data-color-scheme="dark"] body.manager-app,
+html[data-color-scheme="dark"] body.popup-body {
+  color-scheme: dark;
+}
+
+html[data-color-scheme="dark"] body.manager-app {
+  --bg: #141b19;
+  --paper: #1e2825;
+  --sidebar-bg: #18211e;
+  --ink: #edf5f1;
+  --muted: #a6bbb4;
+  --line: #32443f;
+  --accent: #6ee0b8;
+  --accent-hover: #53cfa3;
+  --wash: #203f35;
+  --action: #147a61;
+  --action-hover: #1b8f72;
+  --action-ink: #ffffff;
+  --subtle: #26332f;
+  --selected: #1f3931;
+  --stroke: #4c826f;
+  --danger: #ff757d;
+  --focus: #4c826f;
+  --tone-0: #6ee0b8;
+  --tone-1: #48a789;
+  --tone-2: #316e5b;
+  --tone-3: #284b40;
+}
+
+html[data-color-scheme="dark"] body.popup-body {
+  --bg: #161d1b;
+  --paper: #202a27;
+  --ink: #edf5f1;
+  --muted: #a8bdb6;
+  --line: #344640;
+  --accent: #6ee0b8;
+  --accent-hover: #53cfa3;
+  --action: #147a61;
+  --action-hover: #1b8f72;
+  --action-ink: #ffffff;
+  --wash: #203f35;
+  --soft: #273430;
+  --subtle: #273430;
+  --stroke: #4c826f;
+  --danger: #ff757d;
+  --tone-0: #6ee0b8;
+  --tone-1: #48a789;
+  --tone-2: #316e5b;
+  --tone-3: #284b40;
+}
+
+/* --------------------------------------------------------------------------
+   3. Eight Curated Color Presets (Light & Dark Dedicated Palettes)
+   -------------------------------------------------------------------------- */
+
+/* Ocean Blue */
+html[data-theme-preset="ocean"][data-color-scheme="light"] :is(body.manager-app, body.popup-body) {
+  --bg: #f4f7fb;
+  --paper: #ffffff;
+  --sidebar-bg: #ffffff;
+  --ink: #162436;
+  --muted: #586a80;
+  --line: #dbe4f0;
+  --accent: #1a65d6;
+  --accent-hover: #1352b3;
+  --wash: #e8f1ff;
+  --action: #1a65d6;
+  --action-hover: #1352b3;
+  --action-ink: #ffffff;
+  --subtle: #eef3fa;
+  --soft: #eef3fa;
+  --selected: #edf4ff;
+  --stroke: #94b8ed;
+  --focus: #94b8ed;
+  --tone-0: #1a65d6;
+  --tone-1: #5a94e8;
+  --tone-2: #9ec0f2;
+  --tone-3: #d6e4f9;
+}
+html[data-theme-preset="ocean"][data-color-scheme="dark"] :is(body.manager-app, body.popup-body) {
+  --bg: #121822;
+  --paper: #1a2230;
+  --sidebar-bg: #151c28;
+  --ink: #ecf2fa;
+  --muted: #9eb0c7;
+  --line: #2d3b50;
+  --accent: #6ea8ff;
+  --accent-hover: #8cbaff;
+  --wash: #1e3352;
+  --action: #2368cf;
+  --action-hover: #2d77e6;
+  --action-ink: #ffffff;
+  --subtle: #222d3f;
+  --soft: #222d3f;
+  --selected: #1c2f4a;
+  --stroke: #4b74b0;
+  --focus: #4b74b0;
+  --tone-0: #6ea8ff;
+  --tone-1: #487ed1;
+  --tone-2: #315691;
+  --tone-3: #253d63;
+}
+
+/* Linear Indigo */
+html[data-theme-preset="indigo"][data-color-scheme="light"] :is(body.manager-app, body.popup-body) {
+  --bg: #f6f6fb;
+  --paper: #ffffff;
+  --sidebar-bg: #ffffff;
+  --ink: #1e1d30;
+  --muted: #615f7a;
+  --line: #e2e1f0;
+  --accent: #5b4bdb;
+  --accent-hover: #4738bf;
+  --wash: #eeecfc;
+  --action: #5b4bdb;
+  --action-hover: #4738bf;
+  --action-ink: #ffffff;
+  --subtle: #f1f0f9;
+  --soft: #f1f0f9;
+  --selected: #f1effd;
+  --stroke: #aba2eb;
+  --focus: #aba2eb;
+  --tone-0: #5b4bdb;
+  --tone-1: #8478e6;
+  --tone-2: #b4adf0;
+  --tone-3: #dedbf8;
+}
+html[data-theme-preset="indigo"][data-color-scheme="dark"] :is(body.manager-app, body.popup-body) {
+  --bg: #151421;
+  --paper: #1f1e30;
+  --sidebar-bg: #191828;
+  --ink: #f0effa;
+  --muted: #aaa7c4;
+  --line: #34324d;
+  --accent: #a494ff;
+  --accent-hover: #bab0ff;
+  --wash: #2d2854;
+  --action: #6252de;
+  --action-hover: #7364ea;
+  --action-ink: #ffffff;
+  --subtle: #27253b;
+  --soft: #27253b;
+  --selected: #29244a;
+  --stroke: #685db8;
+  --focus: #685db8;
+  --tone-0: #a494ff;
+  --tone-1: #7b6dd4;
+  --tone-2: #524894;
+  --tone-3: #373263;
+}
+
+/* Blush Rose */
+html[data-theme-preset="rose"][data-color-scheme="light"] :is(body.manager-app, body.popup-body) {
+  --bg: #fbf5f7;
+  --paper: #ffffff;
+  --sidebar-bg: #ffffff;
+  --ink: #2c1a21;
+  --muted: #765c66;
+  --line: #eedce2;
+  --accent: #c83e64;
+  --accent-hover: #a92d50;
+  --wash: #fcebf0;
+  --action: #c83e64;
+  --action-hover: #a92d50;
+  --action-ink: #ffffff;
+  --subtle: #f7edf0;
+  --soft: #f7edf0;
+  --selected: #fdf0f4;
+  --stroke: #e4a1b5;
+  --focus: #e4a1b5;
+  --tone-0: #c83e64;
+  --tone-1: #dc7290;
+  --tone-2: #ebb0c1;
+  --tone-3: #f6dce3;
+}
+html[data-theme-preset="rose"][data-color-scheme="dark"] :is(body.manager-app, body.popup-body) {
+  --bg: #1a1216;
+  --paper: #271c21;
+  --sidebar-bg: #20161b;
+  --ink: #faeff3;
+  --muted: #c2a5b0;
+  --line: #443139;
+  --accent: #ff80a3;
+  --accent-hover: #ffa0ba;
+  --wash: #472331;
+  --action: #c93f66;
+  --action-hover: #dd5279;
+  --action-ink: #ffffff;
+  --subtle: #32242b;
+  --soft: #32242b;
+  --selected: #3f202c;
+  --stroke: #9c536a;
+  --focus: #9c536a;
+  --tone-0: #ff80a3;
+  --tone-1: #cc5c7d;
+  --tone-2: #8c3d55;
+  --tone-3: #592a38;
+}
+
+/* Warm Amber */
+html[data-theme-preset="amber"][data-color-scheme="light"] :is(body.manager-app, body.popup-body) {
+  --bg: #faf6ef;
+  --paper: #fffefb;
+  --sidebar-bg: #fffdf8;
+  --ink: #2b2116;
+  --muted: #756554;
+  --line: #eadfce;
+  --accent: #b86214;
+  --accent-hover: #964d0c;
+  --wash: #fbf0e0;
+  --action: #b86214;
+  --action-hover: #964d0c;
+  --action-ink: #ffffff;
+  --subtle: #f5eee3;
+  --soft: #f5eee3;
+  --selected: #fcf3e6;
+  --stroke: #dfb689;
+  --focus: #dfb689;
+  --tone-0: #b86214;
+  --tone-1: #d48c45;
+  --tone-2: #e7be92;
+  --tone-3: #f3e1cc;
+}
+html[data-theme-preset="amber"][data-color-scheme="dark"] :is(body.manager-app, body.popup-body) {
+  --bg: #191511;
+  --paper: #26201a;
+  --sidebar-bg: #1f1a15;
+  --ink: #f8f2ea;
+  --muted: #bfb1a0;
+  --line: #42372c;
+  --accent: #f2b15c;
+  --accent-hover: #f7c583;
+  --wash: #42311e;
+  --action: #bc6818;
+  --action-hover: #d17924;
+  --action-ink: #ffffff;
+  --subtle: #302820;
+  --soft: #302820;
+  --selected: #3b2c1c;
+  --stroke: #966b3c;
+  --focus: #966b3c;
+  --tone-0: #f2b15c;
+  --tone-1: #c2873e;
+  --tone-2: #875d2b;
+  --tone-3: #573d1e;
+}
+
+/* Aqua Teal */
+html[data-theme-preset="teal"][data-color-scheme="light"] :is(body.manager-app, body.popup-body) {
+  --bg: #f3f9fa;
+  --paper: #ffffff;
+  --sidebar-bg: #ffffff;
+  --ink: #132c31;
+  --muted: #537177;
+  --line: #d6e7ea;
+  --accent: #0d7a8a;
+  --accent-hover: #09616e;
+  --wash: #e3f4f7;
+  --action: #0d7a8a;
+  --action-hover: #09616e;
+  --action-ink: #ffffff;
+  --subtle: #ecf5f7;
+  --soft: #ecf5f7;
+  --selected: #e9f6f8;
+  --stroke: #8bc6cf;
+  --focus: #8bc6cf;
+  --tone-0: #0d7a8a;
+  --tone-1: #4da4b2;
+  --tone-2: #98cfd8;
+  --tone-3: #d2eaee;
+}
+html[data-theme-preset="teal"][data-color-scheme="dark"] :is(body.manager-app, body.popup-body) {
+  --bg: #111a1d;
+  --paper: #19262a;
+  --sidebar-bg: #141f23;
+  --ink: #ebf6f8;
+  --muted: #9ab9c0;
+  --line: #2c4147;
+  --accent: #58d2e2;
+  --accent-hover: #7fe0ec;
+  --wash: #1b3d44;
+  --action: #128091;
+  --action-hover: #1994a7;
+  --action-ink: #ffffff;
+  --subtle: #213136;
+  --soft: #213136;
+  --selected: #1a373d;
+  --stroke: #44818c;
+  --focus: #44818c;
+  --tone-0: #58d2e2;
+  --tone-1: #3b9fac;
+  --tone-2: #286c75;
+  --tone-3: #1e4950;
+}
+
+/* Cozy Espresso */
+html[data-theme-preset="espresso"][data-color-scheme="light"] :is(body.manager-app, body.popup-body) {
+  --bg: #f7f2ea;
+  --paper: #fffdf9;
+  --sidebar-bg: #fcf8f1;
+  --ink: #2b221c;
+  --muted: #72645a;
+  --line: #e6dccf;
+  --accent: #7c4d2b;
+  --accent-hover: #623b1f;
+  --wash: #f4ebe1;
+  --action: #7c4d2b;
+  --action-hover: #623b1f;
+  --action-ink: #ffffff;
+  --subtle: #f2eae0;
+  --soft: #f2eae0;
+  --selected: #f6efe6;
+  --stroke: #c7a68d;
+  --focus: #c7a68d;
+  --tone-0: #7c4d2b;
+  --tone-1: #a4795a;
+  --tone-2: #ccb09a;
+  --tone-3: #e7d9ce;
+}
+html[data-theme-preset="espresso"][data-color-scheme="dark"] :is(body.manager-app, body.popup-body) {
+  --bg: #1a1613;
+  --paper: #25201c;
+  --sidebar-bg: #201b17;
+  --ink: #f5efe8;
+  --muted: #b8aba0;
+  --line: #3e352e;
+  --accent: #dfa77a;
+  --accent-hover: #ebc09b;
+  --wash: #3b2d22;
+  --action: #956038;
+  --action-hover: #aa7044;
+  --action-ink: #ffffff;
+  --subtle: #2e2722;
+  --soft: #2e2722;
+  --selected: #352920;
+  --stroke: #85634a;
+  --focus: #85634a;
+  --tone-0: #dfa77a;
+  --tone-1: #b07f59;
+  --tone-2: #7a573d;
+  --tone-3: #523b2a;
+}
+
+/* Monochrome Slate */
+html[data-theme-preset="mono"][data-color-scheme="light"] :is(body.manager-app, body.popup-body) {
+  --bg: #f5f6f8;
+  --paper: #ffffff;
+  --sidebar-bg: #ffffff;
+  --ink: #17191c;
+  --muted: #616770;
+  --line: #dfe2e7;
+  --accent: #262b33;
+  --accent-hover: #111317;
+  --wash: #eceff3;
+  --action: #262b33;
+  --action-hover: #111317;
+  --action-ink: #ffffff;
+  --subtle: #f0f2f5;
+  --soft: #f0f2f5;
+  --selected: #eff1f5;
+  --stroke: #9ca4b0;
+  --focus: #9ca4b0;
+  --tone-0: #262b33;
+  --tone-1: #626975;
+  --tone-2: #a0a7b3;
+  --tone-3: #d7dbe2;
+}
+html[data-theme-preset="mono"][data-color-scheme="dark"] :is(body.manager-app, body.popup-body) {
+  --bg: #141619;
+  --paper: #1e2126;
+  --sidebar-bg: #181a1f;
+  --ink: #f1f3f6;
+  --muted: #9fa6b2;
+  --line: #323740;
+  --accent: #d4dbe6;
+  --accent-hover: #edf1f7;
+  --wash: #2d323b;
+  --action: #d4dbe6;
+  --action-hover: #eef2f8;
+  --action-ink: #141619;
+  --subtle: #262a31;
+  --soft: #262a31;
+  --selected: #2a2f38;
+  --stroke: #697282;
+  --focus: #697282;
+  --tone-0: #d4dbe6;
+  --tone-1: #969fae;
+  --tone-2: #606774;
+  --tone-3: #3b404a;
+}
+
+/* --------------------------------------------------------------------------
+   4. Custom Accent Override (active unless Christmas season theme takes over)
+   -------------------------------------------------------------------------- */
+html[data-custom-accent="true"]:not([data-season="christmas"]) :is(body.manager-app, body.popup-body) {
+  --accent: var(--custom-accent);
+  --accent-hover: var(--custom-accent-hover);
+  --action: var(--custom-action);
+  --action-hover: var(--custom-action-hover);
+  --action-ink: var(--custom-action-ink, #ffffff);
+  --wash: color-mix(in srgb, var(--custom-accent) 13%, var(--paper));
+  --selected: color-mix(in srgb, var(--custom-accent) 9%, var(--paper));
+  --stroke: color-mix(in srgb, var(--custom-accent) 44%, var(--line));
+  --focus: color-mix(in srgb, var(--custom-accent) 42%, transparent);
+  --tone-0: var(--custom-tone-0);
+  --tone-1: var(--custom-tone-1);
+  --tone-2: var(--custom-tone-2);
+  --tone-3: var(--custom-tone-3);
+}
+
+html[data-color-scheme="dark"][data-custom-accent="true"]:not([data-season="christmas"]) :is(body.manager-app, body.popup-body) {
+  --wash: color-mix(in srgb, var(--custom-accent) 22%, var(--paper));
+  --selected: color-mix(in srgb, var(--custom-accent) 16%, var(--paper));
+  --stroke: color-mix(in srgb, var(--custom-accent) 52%, var(--line));
+}
+
+/* --------------------------------------------------------------------------
+   5. Christmas Season Theme Respecting Manual Light & Dark Mode
+   -------------------------------------------------------------------------- */
+html[data-season="christmas"][data-color-scheme="light"] :is(body.manager-app, body.popup-body) {
+  --bg: #faf5ee;
+  --paper: #ffffff;
+  --sidebar-bg: #f7efe5;
+  --ink: #231d1b;
+  --muted: #70645d;
+  --line: #e8dcd0;
+  --accent: #b52d36;
+  --accent-hover: #941f27;
+  --wash: #fbecef;
+  --action: #b52d36;
+  --action-hover: #941f27;
+  --action-ink: #ffffff;
+  --subtle: #f5eee6;
+  --soft: #f5eee6;
+  --selected: #fdf2f4;
+  --stroke: #dca0a6;
+  --danger: #b52d36;
+  --focus: #e4b566;
+  --tone-0: #b52d36;
+  --tone-1: #195e42;
+  --tone-2: #c69335;
+  --tone-3: #e3c2c5;
+}
+
+html[data-season="christmas"][data-color-scheme="dark"] :is(body.manager-app, body.popup-body) {
+  --bg: #171315;
+  --paper: #231d20;
+  --sidebar-bg: #1b1518;
+  --ink: #f5efec;
+  --muted: #b8aaa4;
+  --line: #3b3034;
+  --accent: #e65b65;
+  --accent-hover: #cf454f;
+  --wash: #3a2127;
+  --action: #c93b46;
+  --action-hover: #ae2c36;
+  --action-ink: #ffffff;
+  --subtle: #2c2428;
+  --soft: #2b2226;
+  --selected: #382126;
+  --stroke: #8f4a51;
+  --danger: #ff757d;
+  --focus: #e5b85c;
+  --tone-0: #e65b65;
+  --tone-1: #4fa67c;
+  --tone-2: #e0b35c;
+  --tone-3: #5b3b40;
+}
+
+html[data-season="christmas"][data-color-scheme="dark"] .manager-app .sidebar {
+  background: linear-gradient(180deg, #1b1518 0%, #151113 100%);
+  border-right-color: #362b2f;
+}
+html[data-season="christmas"][data-color-scheme="dark"] .manager-app .topbar {
+  background: rgba(27, 21, 24, .92);
+  border-bottom-color: #362b2f;
+}
+html[data-season="christmas"][data-color-scheme="dark"] .manager-app .sidebar button.nav-item.active {
+  background: #3d2127;
+  color: #ff9ea5;
+  box-shadow: inset 3px 0 0 #e65b65;
+}
+html[data-season="christmas"][data-color-scheme="dark"] .manager-app .sidebar button.nav-item:hover {
+  background: #2d2428;
+  color: #f5efec;
+}
+html[data-season="christmas"][data-color-scheme="dark"] .manager-app .pill,
+html[data-season="christmas"][data-color-scheme="dark"] .manager-app .pill-holiday {
+  background: #3d2127;
+  color: #ff9ea5;
+}
+html[data-season="christmas"][data-color-scheme="dark"] .manager-app .support-card {
+  background: linear-gradient(135deg, #321e23 0%, #2b241d 100%);
+  border-color: #53363c;
+}
+html[data-season="christmas"][data-color-scheme="light"] .manager-app .sidebar {
+  background: linear-gradient(180deg, #f6eee4 0%, #faf4ec 100%);
+  border-right-color: #e6d7c8;
+}
+html[data-season="christmas"][data-color-scheme="light"] .manager-app .topbar {
+  background: rgba(255, 252, 248, .92);
+  border-bottom-color: #e8dcd0;
+}
+
+/* --------------------------------------------------------------------------
+   6. Universal Surface Binding (ensures Light/Dark manual switch works everywhere)
+   -------------------------------------------------------------------------- */
+html[data-color-scheme] body.manager-app {
+  background: var(--bg);
+  color: var(--ink);
+}
+html[data-color-scheme] .manager-app .sidebar {
+  background: var(--sidebar-bg, var(--paper));
+  border-right-color: var(--line);
+}
+html[data-color-scheme] .manager-app .topbar {
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  border-bottom-color: var(--line);
+}
+html[data-color-scheme] .manager-app :is(.panel, .list, .empty, .record-row, .tab-row, .recovery-card, .editor.group-detail, .group-collection-row.record-row, .group-tab-card, .group-tools-panel, dialog) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-color-scheme] .manager-app :is(input, textarea, select) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-color-scheme="dark"] .manager-app :is(.group-collection input[type=search], .group-search-label input, .url-input) {
+  background: var(--subtle);
+  color: var(--ink);
+}
+html[data-color-scheme="light"] .manager-app .url-input {
+  background: color-mix(in srgb, var(--subtle) 55%, var(--paper));
+}
+html[data-color-scheme] .manager-app .record-row {
+  border-bottom-color: var(--line);
+}
+html[data-color-scheme] .manager-app .record-row:hover {
+  background: var(--subtle);
+}
+html[data-color-scheme] .manager-app .record-row.selected:not(.group-collection-row),
+html[data-color-scheme] .manager-app .record-row.catalog-checked {
+  background: var(--selected);
+  border-color: var(--stroke);
+}
+html[data-color-scheme] .manager-app .group-collection-row.record-row.selected:not(.group-checked) {
+  background: var(--paper);
+  border-color: var(--accent);
+}
+html[data-color-scheme] .manager-app .group-collection-row.record-row.group-checked {
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+}
+html[data-color-scheme] .manager-app .group-tab-card:has([data-group-index]:checked),
+html[data-color-scheme] .manager-app .group-tab-card.group-tab-checked {
+  background: color-mix(in srgb, var(--accent) 11%, var(--paper));
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--line));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+html[data-color-scheme="dark"] .manager-app .group-tab-card:has([data-group-index]:checked),
+html[data-color-scheme="dark"] .manager-app .group-tab-card.group-tab-checked {
+  background: color-mix(in srgb, var(--accent) 16%, var(--paper));
+}
+html[data-color-scheme] .manager-app button {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-color-scheme] .manager-app button:hover:not(:disabled) {
+  background: var(--subtle);
+  border-color: var(--stroke);
+}
+html[data-color-scheme] .manager-app button.text-button,
+html[data-color-scheme] .manager-app button.icon-button,
+html[data-color-scheme] .manager-app .sidebar button.nav-item {
+  background: transparent;
+  border-color: transparent;
+}
+html[data-color-scheme] .manager-app .sidebar button.nav-item {
+  color: var(--muted);
+}
+html[data-color-scheme] .manager-app .sidebar button.nav-item:hover {
+  background: var(--subtle);
+  color: var(--ink);
+}
+html[data-color-scheme] .manager-app .sidebar button.nav-item.active {
+  background: var(--wash);
+  color: var(--accent);
+}
+html[data-color-scheme] .manager-app :is(button.primary, .topbar-actions #save-current-group, .archive-capture .archive-open) {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink, #ffffff);
+}
+html[data-color-scheme] .manager-app :is(button.primary, .topbar-actions #save-current-group, .archive-capture .archive-open):hover:not(:disabled) {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+  color: var(--action-ink, #ffffff);
+}
+html[data-color-scheme] .manager-app .support-cta {
+  background: var(--action);
+  color: var(--action-ink, #ffffff) !important;
+}
+html[data-color-scheme] .manager-app .support-cta:hover {
+  background: var(--action-hover);
+}
+html[data-color-scheme] .manager-app .brandmark,
+html[data-color-scheme] .manager-app .about-app-mark {
+  background: var(--action);
+  color: var(--action-ink, #ffffff);
+}
+html[data-color-scheme] .manager-app .brandmark i,
+html[data-color-scheme] .manager-app .brandmark i:after {
+  border-color: var(--action-ink, #ffffff);
+}
+html[data-color-scheme] .manager-app button.danger {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+}
+html[data-color-scheme] .manager-app button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 15%, var(--paper));
+  border-color: color-mix(in srgb, var(--danger) 48%, var(--line));
+}
+html[data-color-scheme] .manager-app .notice,
+html[data-color-scheme] .manager-app .job-card,
+html[data-color-scheme] .manager-app .soft-panel,
+html[data-color-scheme] .manager-app .bookmark-recent,
+html[data-color-scheme] .manager-app .migration-tools [role=status]:not(:empty) {
+  background: var(--wash);
+  border-color: var(--stroke);
+  color: var(--ink);
+}
+html[data-color-scheme] .manager-app .link-kind-badge {
+  background: var(--subtle);
+  color: var(--muted);
+}
+html[data-color-scheme] .manager-app .favorite-choice {
+  background: var(--subtle);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-color-scheme] .manager-app .group-open-flag {
+  background: var(--wash);
+  color: var(--accent);
+}
+html[data-color-scheme] .manager-app .toast {
+  background: color-mix(in srgb, var(--ink) 92%, var(--accent));
+  color: var(--paper);
+}
+html[data-color-scheme="dark"] .manager-app .toast {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--stroke);
+}
+html[data-color-scheme] .manager-app .toast.error {
+  background: #8f2d34;
+  color: #ffffff;
+  border-color: transparent;
+}
+html[data-color-scheme] .manager-app .mouse-menu {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+}
+html[data-color-scheme] .manager-app .mouse-menu button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+html[data-color-scheme] .manager-app .mouse-menu button:hover {
+  background: var(--wash);
+  color: var(--accent);
+}
+html[data-color-scheme] .manager-app .group-scope,
+html[data-color-scheme] .manager-app .catalog-kind-tabs,
+html[data-color-scheme] .manager-app .display-switch,
+html[data-color-scheme] .manager-app .segmented-control {
+  background: var(--subtle);
+  border-color: var(--line);
+}
+html[data-color-scheme] .manager-app :is(.group-scope button[aria-pressed=true], .catalog-kind-tabs button.active, .display-switch button.active, .segmented-control .segment-btn.active) {
+  background: var(--paper);
+  color: var(--accent);
+}
+html[data-color-scheme] .manager-app .group-batch-main button,
+html[data-color-scheme] .manager-app .group-row-shortcuts button {
+  background: var(--subtle);
+  color: var(--ink);
+  border-color: transparent;
+}
+html[data-color-scheme] .manager-app .group-batch-main button:hover:not(:disabled),
+html[data-color-scheme] .manager-app .group-row-shortcuts button:hover:not(:disabled) {
+  background: var(--wash);
+  color: var(--accent);
+  border-color: var(--stroke);
+}
+html[data-color-scheme] .manager-app .group-row-shortcuts button[data-action=group-quick-open] {
+  background: var(--wash);
+  color: var(--accent);
+}
+html[data-color-scheme] .manager-app .group-row-shortcuts button[data-action=group-quick-open]:hover {
+  background: var(--action);
+  color: var(--action-ink, #ffffff);
+  border-color: var(--action);
+}
+html[data-color-scheme] .manager-app .seg-order-group {
+  background: var(--subtle);
+  border-color: var(--line);
+}
+html[data-color-scheme] .manager-app .seg-order-group button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+html[data-color-scheme] .manager-app .seg-order-group button:hover:not(:disabled) {
+  background: var(--wash);
+  color: var(--accent);
+}
+html[data-color-scheme] .manager-app .group-select-actions button.text-button {
+  color: var(--ink);
+}
+html[data-color-scheme] .manager-app .group-select-actions button.text-button:hover:not(:disabled) {
+  background: var(--subtle);
+  color: var(--accent);
+}
+html[data-color-scheme] .manager-app .group-select-actions button.danger {
+  color: var(--danger);
+  background: transparent;
+  border-color: transparent;
+}
+html[data-color-scheme] .manager-app .group-select-actions button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+html[data-color-scheme] .manager-app .delete-dialog ul {
+  background: var(--subtle);
+  color: var(--ink);
+}
+
+/* Popup Unified Binding */
+html[data-color-scheme] body.popup-body {
+  background: var(--bg);
+  color: var(--ink);
+}
+html[data-color-scheme] .popup-body .popup-pin {
+  background: var(--bg);
+  border-bottom-color: var(--line);
+}
+html[data-color-scheme] .popup-body .drawer-logo {
+  background: var(--action, var(--accent));
+  color: var(--action-ink, #ffffff);
+}
+html[data-color-scheme] .popup-body button.primary {
+  background: var(--action, var(--accent));
+  border-color: var(--action, var(--accent));
+  color: var(--action-ink, #ffffff);
+}
+html[data-color-scheme] .popup-body button.primary:hover:not(:disabled) {
+  background: var(--action-hover, var(--accent-hover));
+  border-color: var(--action-hover, var(--accent-hover));
+}
+html[data-color-scheme] .popup-body :is(input, textarea, select, .popup-tab-list, .favorite-choice, dialog) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-color-scheme] .popup-body .popup-tab-item {
+  border-bottom-color: var(--line);
+}
+html[data-color-scheme] .popup-body .tab-duplicate {
+  color: var(--accent);
+}
+html[data-color-scheme] .popup-body label {
+  color: var(--ink);
+}
+html[data-color-scheme] .popup-body .tone-0,
+html[data-color-scheme] .popup-body .domain-chip::before {
+  background: var(--tone-0, var(--accent));
+}
+html[data-color-scheme] .popup-body .tone-1,
+html[data-color-scheme] .popup-body .tone-text-1::before {
+  background: var(--tone-1, var(--accent));
+}
+html[data-color-scheme] .popup-body .tone-2,
+html[data-color-scheme] .popup-body .tone-text-2::before {
+  background: var(--tone-2, var(--stroke));
+}
+html[data-color-scheme] .popup-body .tone-3,
+html[data-color-scheme] .popup-body .tone-text-3::before {
+  background: var(--tone-3, var(--line));
+}
+
+/* --------------------------------------------------------------------------
+   7. Typography Scale (data-font-size)
+   -------------------------------------------------------------------------- */
+html[data-font-size="small"] body.manager-app { font-size: 13px; }
+html[data-font-size="small"] .manager-app h1 { font-size: 22px; }
+html[data-font-size="small"] .manager-app .card-head h2 { font-size: 14.5px; }
+html[data-font-size="small"] .manager-app .record-title { font-size: 12.5px; }
+html[data-font-size="small"] .manager-app .record-sub { font-size: 10.5px; }
+html[data-font-size="small"] .manager-app .sidebar button.nav-item { font-size: 12px; }
+html[data-font-size="small"] .manager-app button { font-size: 12px; }
+html[data-font-size="small"] body.popup-body { font-size: 13px; }
+html[data-font-size="small"] .popup-body .popup-tab-title { font-size: 12px; }
+
+html[data-font-size="large"] body.manager-app { font-size: 15.5px; }
+html[data-font-size="large"] .manager-app h1 { font-size: 28px; }
+html[data-font-size="large"] .manager-app h2,
+html[data-font-size="large"] .manager-app .card-head h2 { font-size: 18px; }
+html[data-font-size="large"] .manager-app .record-title { font-size: 14.5px; }
+html[data-font-size="large"] .manager-app .record-sub { font-size: 12.5px; }
+html[data-font-size="large"] .manager-app .sidebar button.nav-item { font-size: 13.5px; }
+html[data-font-size="large"] .manager-app button { font-size: 13.5px; }
+html[data-font-size="large"] .manager-app .small,
+html[data-font-size="large"] .manager-app .setting-copy p { font-size: 13px; }
+html[data-font-size="large"] body.popup-body { font-size: 15px; }
+html[data-font-size="large"] .popup-body .popup-tab-title { font-size: 14px; }
+html[data-font-size="large"] .popup-body .popup-tab-url { font-size: 12px; }
+
+/* --------------------------------------------------------------------------
+   8. List & Surface Density (data-density)
+   -------------------------------------------------------------------------- */
+html[data-density="compact"] .manager-app .workspace main { padding-top: 14px; padding-bottom: 24px; }
+html[data-density="compact"] .manager-app .page-heading { margin-bottom: 12px; padding-bottom: 9px; }
+html[data-density="compact"] .manager-app .settings-card { padding: 16px 18px; }
+html[data-density="compact"] .manager-app .card-head { padding-bottom: 9px; margin-bottom: 12px; }
+html[data-density="compact"] .manager-app .sidebar button.nav-item { min-height: 29px; padding: 4px 9px; }
+html[data-density="compact"] .manager-app .record-row:not(.group-collection-row) { min-height: 44px; padding: 6px 12px; gap: 8px; }
+html[data-density="compact"] .manager-app .group-collection-row.record-row { padding: 7px 10px; }
+html[data-density="compact"] .manager-app .group-tab-card { padding: 6px 10px; }
+html[data-density="compact"] .manager-app .tab-row { padding: 7px 12px; }
+html[data-density="compact"] .manager-app .setting-row { padding: 9px 0; }
+html[data-density="compact"] .manager-app .tlp-row { padding: 7px 10px; }
+html[data-density="compact"] .popup-body .popup-tab-item { min-height: 42px; padding: 3px 6px; }
+
+html[data-density="comfortable"] .manager-app .workspace main { padding-top: 26px; padding-bottom: 44px; }
+html[data-density="comfortable"] .manager-app .page-heading { margin-bottom: 22px; padding-bottom: 15px; }
+html[data-density="comfortable"] .manager-app .settings-card { padding: 26px 28px; }
+html[data-density="comfortable"] .manager-app .sidebar button.nav-item { min-height: 38px; padding: 8px 12px; }
+html[data-density="comfortable"] .manager-app .record-row:not(.group-collection-row) { min-height: 68px; padding: 14px 18px; gap: 14px; }
+html[data-density="comfortable"] .manager-app .group-collection-row.record-row { padding: 14px 14px; }
+html[data-density="comfortable"] .manager-app .group-tab-card { padding: 13px 15px; }
+html[data-density="comfortable"] .manager-app .tab-row { padding: 15px 18px; }
+html[data-density="comfortable"] .manager-app .setting-row { padding: 16px 0; }
+html[data-density="comfortable"] .manager-app .tlp-row { padding: 14px 16px; }
+html[data-density="comfortable"] .popup-body .popup-tab-item { min-height: 62px; padding: 8px 8px; }
+
+/* --------------------------------------------------------------------------
+   9. Corner Radius Style (data-radius)
+   -------------------------------------------------------------------------- */
+html[data-radius="sharp"] :is(.manager-app, .popup-body) {
+  --r-card: 6px;
+  --r-control: 4px;
+  --r-nav: 5px;
+}
+html[data-radius="rounded"] :is(.manager-app, .popup-body) {
+  --r-card: 14px;
+  --r-control: 8px;
+  --r-nav: 9px;
+}
+html[data-radius="pill"] :is(.manager-app, .popup-body) {
+  --r-card: 20px;
+  --r-control: 13px;
+  --r-nav: 14px;
+}
+
+html[data-radius] .manager-app :is(.panel, .list, .empty, .editor.group-detail, .group-collection-row.record-row, .group-tab-card, .theme-preset-card, .theme-ambient-card, .theme-live-preview) {
+  border-radius: var(--r-card, 14px);
+}
+html[data-radius] .manager-app :is(button:not(.cat-chip):not(.theme-swatch-dot), input, textarea, select, .button-link, .segmented-control, .catalog-kind-tabs, .display-switch, .group-scope) {
+  border-radius: var(--r-control, 8px);
+}
+html[data-radius] .manager-app .sidebar button.nav-item {
+  border-radius: var(--r-nav, 9px);
+}
+html[data-radius] .popup-body :is(.popup-tab-list, .overview-scopes, .popup-quick-actions button) {
+  border-radius: var(--r-control, 9px);
+}
+
+/* --------------------------------------------------------------------------
+   10. Ambient Background Effects (data-ambient)
+   -------------------------------------------------------------------------- */
+html[data-ambient="aurora"] .manager-app .workspace {
+  background-image:
+    radial-gradient(ellipse 72% 46% at 16% -8%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 68%),
+    radial-gradient(ellipse 56% 42% at 88% 4%, color-mix(in srgb, var(--stroke) 16%, transparent), transparent 72%);
+  background-attachment: fixed;
+}
+html[data-ambient="aurora"] body.popup-body {
+  background-image: radial-gradient(ellipse 90% 35% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+}
+
+html[data-ambient="dots"] .manager-app .workspace {
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 11%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html[data-ambient="grid"] .manager-app .workspace {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 5.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 5.5%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Neutral snow styling when snow ambient is enabled outside Christmas season */
+html:not([data-season="christmas"]) .season-snow .snow-dot {
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, color-mix(in srgb, var(--accent) 26%, #ffffff) 68%, transparent 100%);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+html:not([data-season="christmas"]) .season-snow .snow-glyph {
+  color: color-mix(in srgb, var(--accent) 52%, var(--muted));
+  opacity: .42;
+}
+html[data-color-scheme="dark"]:not([data-season="christmas"]) .season-snow .snow-glyph {
+  color: rgba(240, 248, 255, .65);
+  opacity: .38;
+}
+
+/* --------------------------------------------------------------------------
+   11. Theme Studio Page UI Components
+   -------------------------------------------------------------------------- */
+.theme-summary-bar {
+  border-left: 4px solid var(--accent) !important;
+}
+
+.theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.manager-app .theme-preset-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px;
+  text-align: left;
+  background: var(--subtle);
+  border: 1.5px solid var(--line);
+  white-space: normal;
+  transition: transform 130ms ease, border-color 130ms ease, box-shadow 130ms ease, background-color 130ms ease;
+}
+
+.manager-app .theme-preset-card:hover {
+  transform: translateY(-1px);
+  background: var(--paper);
+  border-color: var(--stroke);
+  box-shadow: 0 4px 12px rgba(16, 24, 40, .07);
+}
+
+.manager-app .theme-preset-card.active {
+  background: var(--paper);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.theme-mini-window {
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  height: 54px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(128, 128, 128, .22);
+  background: var(--mp-bg);
+}
+
+.theme-mini-window .mp-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  background: var(--mp-side);
+  border-right: 1px solid rgba(128, 128, 128, .18);
+}
+
+.theme-mini-window .mp-sidebar i {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(128, 128, 128, .28);
+}
+
+.theme-mini-window .mp-sidebar i:first-child {
+  background: var(--mp-acc);
+  width: 82%;
+}
+
+.theme-mini-window .mp-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+}
+
+.theme-mini-window .mp-bar {
+  display: block;
+  width: 44%;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--mp-acc);
+}
+
+.theme-mini-window .mp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.theme-mini-window .mp-rows i {
+  display: block;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--mp-side);
+  border: 1px solid rgba(128, 128, 128, .16);
+}
+
+.theme-mini-window .mp-rows i:first-child {
+  border-left: 3px solid var(--mp-acc);
+}
+
+.theme-preset-meta strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 660;
+  color: var(--ink);
+}
+
+.theme-preset-meta small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.theme-check-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--action-ink, #ffffff);
+  font-size: 11px;
+  font-weight: 700;
+  flex: none;
+}
+
+.theme-accent-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.theme-color-well {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 36px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  cursor: pointer;
+  flex: none;
+  margin: 0;
+}
+
+.theme-color-well input[type=color] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.theme-color-swatch {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, .14);
+}
+
+.theme-accent-picker-row input[type=text] {
+  width: 112px;
+  flex: 0 1 112px;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+  text-transform: uppercase;
+  padding: 7px 10px;
+}
+
+.theme-swatch-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.manager-app .theme-swatch-dot {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 50% !important;
+  background: var(--sw) !important;
+  border: 2px solid var(--paper) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .18);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.manager-app .theme-swatch-dot:hover {
+  transform: scale(1.14);
+}
+
+.manager-app .theme-swatch-dot.active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2.5px var(--accent);
+}
+
+.theme-control-block {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.theme-control-block:first-of-type { padding-top: 2px; }
+.theme-control-block:last-of-type { padding-bottom: 2px; border-bottom: 0; }
+
+.theme-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+.theme-control-head strong { font-size: 13px; color: var(--ink); }
+.theme-control-block .segmented-control { margin-top: 8px; }
+
+.theme-ambient-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.manager-app .theme-ambient-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 4px;
+  padding: 11px 6px;
+  background: var(--subtle);
+  border: 1.5px solid var(--line);
+  white-space: normal;
+}
+
+.manager-app .theme-ambient-card:hover {
+  background: var(--paper);
+  border-color: var(--stroke);
+}
+
+.manager-app .theme-ambient-card.active {
+  background: var(--wash);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.theme-ambient-icon {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.theme-ambient-card strong { font-size: 12px; color: var(--ink); }
+.theme-ambient-card.active strong { color: var(--accent); }
+.theme-ambient-card small { font-size: 10px; color: var(--muted); line-height: 1.25; }
+
+.theme-live-preview {
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.tlp-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tlp-toolbar button {
+  pointer-events: none;
+  min-height: 30px;
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.tlp-list {
+  display: grid;
+  gap: 8px;
+}
+
+.tlp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-control, 9px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.tlp-row.is-selected {
+  background: var(--selected);
+  border-color: var(--stroke);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.tlp-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--action);
+  color: var(--action-ink, #ffffff);
+  flex: none;
+}
+
+.tlp-check.empty {
+  background: transparent;
+  border: 1.5px solid var(--stroke);
+}
+
+.tlp-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.tlp-copy strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tlp-copy small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+.tlp-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--accent);
+  flex: none;
+}
+
+/* Compact theme link card inside Settings */
+.settings-theme-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--subtle);
+  border: 1px solid var(--line);
+}
+
+.settings-theme-preview strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.settings-theme-preview span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Language Studio cards */
+.lang-card-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.lang-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: var(--r-card, 12px);
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .14s ease;
+}
+
+.lang-card:hover {
+  border-color: var(--stroke);
+  background: var(--subtle);
+}
+
+.lang-card.active {
+  border-color: var(--accent);
+  background: var(--wash);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.lang-card-flag {
+  font-size: 26px;
+  line-height: 1;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--subtle);
+  flex: none;
+}
+
+.lang-card.active .lang-card-flag {
+  background: var(--paper);
+}
+
+.lang-card-copy {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+
+.lang-card-copy strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.lang-card-copy small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 680px) {
+  .theme-preset-grid { grid-template-columns: 1fr; }
+  .theme-ambient-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

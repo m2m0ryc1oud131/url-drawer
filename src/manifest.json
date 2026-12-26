@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "URL 서랍 — 탭 저장과 URL 모음 [DEV]",
-  "version": "2.0.1",
+  "version": "2.2.0",
   "description": "URL·메모·탭 복원과 로컬 아카이브 서랍. HTML·이미지·음성·영상을 연결 폴더에 보관하고 폴더째 이전합니다.",
   "minimum_chrome_version": "120",
   "permissions": [

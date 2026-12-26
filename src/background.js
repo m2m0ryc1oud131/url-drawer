@@ -1,3 +1,4 @@
+
 import {installDriveSync} from './drive-sync.js';
 import { LIMITS, uid, urlInfo, contextUrls, cleanLink, cleanGroup, cleanTab, appendGroupTabs, groupTabIndices, collectTabs, buildTabOverview, withoutExisting, fingerprint, backupTabs, bytes, safeText, compareSavedGroups, openingSettings, validTabDelay, validTabBatch, validOpenTarget, archiveOptions, TAB_LOAD_TIMEOUT_MS, DRAWER_DEFAULTS as DEFAULTS, BOOKMARK_SOURCES, isBrowserBookmark, bookmarkDates, bookmarkIdentity, cleanFolder, folderIdentity, folderScope } from './core.js';
 import { transaction, read, list, repairByteCount, backfillListings, queryCatalog } from './database.js';
@@ -15,6 +16,7 @@ import { backgroundErrorCode, safeDiagnosticMessage } from './diagnostics.js';
 import { mergeGroupTabs, filterNewTabs, moveSelection, moveSelectionStep } from './group-edit.js';
 import { installClosedTabNote } from './closed-tab-note.js';
 import { RESTORED_CLOSED_URLS_KEY, collectFullExtras, importFullExtras, summarizeExtras } from './full-snapshot.js';
+import { LANGUAGE_STORAGE_KEY, readLanguagePref, resolveLanguage } from './i18n.js';
 
 const privateContext = Boolean(chrome.extension.inIncognitoContext);
 const closedNote = privateContext ? null : installClosedTabNote();
@@ -335,8 +337,13 @@ async function favoriteKeys(keys) {
     return result;
   });
 }
+async function activeContextLang() {
+  const pref = await readLanguagePref();
+  const browserLocale = chrome.i18n?.getUILanguage?.() || globalThis.navigator?.language || 'ko';
+  return resolveLanguage(pref, browserLocale);
+}
 async function setupContextMenus() {
-  await installContextMenus((await settings()).contextMenus);
+  await installContextMenus((await settings()).contextMenus, await activeContextLang());
 }
 async function saveContextUrls(urls) {
   if (!Array.isArray(urls) || urls.length > LIMITS.urls) throw new Error('한 번에 저장할 URL이 너무 많습니다.');
@@ -796,7 +803,7 @@ async function prepareClearBrowser() {
 }
 async function clearBrowser(data) {
   const plan=(await chrome.storage.session.get('clearBrowserPlan')).clearBrowserPlan;
-  if(!plan || plan.token!==data.token || plan.expires<Date.now() || data.phrase!=='삭제합니다' || data.agreeTarget!==true || data.agreePermanent!==true)throw new Error('삭제 확인을 처음부터 다시 진행해주세요.');
+  if(!plan || plan.token!==data.token || plan.expires<Date.now() || (data.phrase!=='삭제합니다' && data.phrase!=='DELETE') || data.agreeTarget!==true || data.agreePermanent!==true)throw new Error('삭제 확인을 처음부터 다시 진행해주세요.');
   const records=await transaction('readonly',db=>db.all());
   if(await fingerprint(records)!==plan.hash)throw new Error('확인 후 브라우저 데이터가 바뀌었습니다. 삭제 대상을 다시 확인해주세요.');
   await driveSync.clear();
@@ -1125,7 +1132,7 @@ export async function dispatch(message, sender) {
       if (menuChanged) {
         if (Object.hasOwn(data, 'expectedContextMenus') && JSON.stringify(menuSettings(data.expectedContextMenus)) !== JSON.stringify(value.contextMenus)) throw new Error('다른 화면에서 우클릭 메뉴를 변경했습니다. 설정 화면을 다시 열고 최신 설정을 확인하세요.');
         value.contextMenus = menuSettings(data.contextMenus);
-        try { await installContextMenus(value.contextMenus); }
+        try { await installContextMenus(value.contextMenus, await activeContextLang()); }
         catch (error) { await setupContextMenus().catch(notifyError); throw error; }
       }
       try {
@@ -1328,6 +1335,11 @@ chrome.runtime.onInstalled.addListener(() => exclusive(async () => {
 }).catch(notifyError));
 chrome.runtime.onStartup.addListener(() => exclusive(async () => { await ensureStartup(); await scheduleLibraryBackup((await settings()).backupInterval); }).catch(notifyError));
 chrome.contextMenus.onClicked.addListener((info, tab) => { exclusive(() => handleContextMenu(info, tab)).catch(notifyError); });
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (!privateContext && area === 'local' && Object.hasOwn(changes, LANGUAGE_STORAGE_KEY)) {
+    exclusive(setupContextMenus).catch(notifyError);
+  }
+});
 chrome.alarms.onAlarm.addListener(alarm => {
   if (privateContext) return;
   if (alarm.name === 'url-drawer-pump') schedulePump();

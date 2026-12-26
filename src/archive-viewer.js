@@ -3,6 +3,11 @@ import { archiveFile } from './directory-writer.js';
 import { ARCHIVE_LIMITS } from './archive.js';
 import { rewriteCssAsync } from './archive-css.js';
 import { archiveNodes, inlineStyleText } from './archive-dom.js';
+import { installTheme } from './theme.js';
+import { installI18n } from './i18n.js';
+
+installTheme();
+installI18n();
 
 const objectUrls = new Set(), status = document.querySelector('#viewer-status');
 const release = () => { for (const url of objectUrls) URL.revokeObjectURL(url); objectUrls.clear(); };
@@ -98,7 +103,9 @@ async function open() {
   issues.replaceChildren();
   try {
     const result = await loadLocalArchive(new URLSearchParams(location.search).get('id'));
-    document.querySelector('#viewer-title').textContent = result.entry.title;
+    const titleEl = document.querySelector('#viewer-title');
+    titleEl.dataset.noI18n = '';
+    titleEl.textContent = result.entry.title;
     const sourceLink = document.querySelector('#viewer-source');
     const sourceUrl = new URL(result.entry.url);
     if (['http:', 'https:'].includes(sourceUrl.protocol)) { sourceLink.href = sourceUrl.href; sourceLink.hidden = false; }
